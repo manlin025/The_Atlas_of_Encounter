@@ -779,8 +779,8 @@ dialog > p {
   justify-content: space-between;
   gap: 24px;
   padding: 16px 0;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--blue);
+  border-bottom: 1px solid var(--blue);
 }
 
 .filters {
@@ -1121,9 +1121,17 @@ dialog > p {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   max-width: 1100px;
   margin: 0 auto;
+  perspective: 1400px;
+  touch-action: pan-y;
+  cursor: grab;
   box-shadow:
     0 10px 28px #283d4711,
     0 2px 3px #283d4714;
+}
+
+.open-book.is-dragging {
+  cursor: grabbing;
+  user-select: none;
 }
 
 .open-book::after {
@@ -1141,6 +1149,94 @@ dialog > p {
   );
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+.open-book.turn-forward::before,
+.open-book.turn-backward::before,
+.open-book.drag-forward::before,
+.open-book.drag-backward::before,
+.open-book.settle-forward::before,
+.open-book.settle-backward::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: linear-gradient(
+    90deg,
+    rgb(40 61 71 / 12%),
+    var(--page) 12%,
+    var(--page) 88%,
+    rgb(40 61 71 / 10%)
+  );
+  backface-visibility: hidden;
+  pointer-events: none;
+}
+
+.open-book.turn-forward::before,
+.open-book.drag-forward::before,
+.open-book.settle-forward::before {
+  right: 0;
+  transform-origin: left center;
+}
+
+.open-book.turn-forward::before {
+  animation: page-turn-forward var(--turn-duration, 700ms)
+    cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.open-book.turn-backward::before,
+.open-book.drag-backward::before,
+.open-book.settle-backward::before {
+  left: 0;
+  transform-origin: right center;
+}
+
+.open-book.turn-backward::before {
+  animation: page-turn-backward var(--turn-duration, 700ms)
+    cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.open-book.drag-forward::before,
+.open-book.drag-backward::before {
+  transform: rotateY(var(--turn-angle, 0deg));
+}
+
+.open-book.drag-forward::before {
+  box-shadow: -16px 0 24px rgb(40 61 71 / 20%);
+}
+
+.open-book.drag-backward::before {
+  box-shadow: 16px 0 24px rgb(40 61 71 / 20%);
+}
+
+.open-book.settle-forward::before,
+.open-book.settle-backward::before {
+  transform: rotateY(var(--turn-angle, 0deg));
+  transition: transform 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes page-turn-forward {
+  from {
+    transform: rotateY(var(--turn-start, 0deg));
+    box-shadow: -16px 0 24px rgb(40 61 71 / 20%);
+  }
+  to {
+    transform: rotateY(-180deg);
+    box-shadow: none;
+  }
+}
+
+@keyframes page-turn-backward {
+  from {
+    transform: rotateY(var(--turn-start, 0deg));
+    box-shadow: 16px 0 24px rgb(40 61 71 / 20%);
+  }
+  to {
+    transform: rotateY(180deg);
+    box-shadow: none;
+  }
 }
 
 .book-page {
@@ -1582,7 +1678,7 @@ dialog > p {
   display: flex;
   gap: 22px;
   padding: 24px 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--blue);
 }
 
 .saved-place:first-child {
@@ -2483,6 +2579,36 @@ noscript p {
 
   .open-book::after {
     display: none;
+  }
+
+  .open-book.turn-forward::before,
+  .open-book.turn-backward::before,
+  .open-book.drag-forward::before,
+  .open-book.drag-backward::before,
+  .open-book.settle-forward::before,
+  .open-book.settle-backward::before {
+    display: none;
+  }
+
+  .open-book.turn-forward .book-page,
+  .open-book.turn-backward .book-page {
+    animation: page-stack-enter 350ms ease both;
+  }
+
+  .open-book.turn-forward .book-page:last-child,
+  .open-book.turn-backward .book-page:last-child {
+    animation-delay: 80ms;
+  }
+
+  @keyframes page-stack-enter {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 
   .book-page {

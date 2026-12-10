@@ -61,6 +61,10 @@
   let globe;
   let personalMap;
   let toastTimer;
+  let readerTurnDirection = "";
+  let readerTurnProgress = 0;
+  let readerTurnDuration = 0;
+  let readerDrag = null;
 
   // 1. 通用工具和收藏
 
@@ -125,72 +129,21 @@
     }
   }
 
-  // 2. 封面、照片和插画
-
-  function illustration(kind) {
-    const shapes = {
-      cabinet: `
-        <rect x="36" y="18" width="108" height="94" fill="#e8d9af"
-          stroke="#294b5c" stroke-width="5"/>
-        <path d="M90 18v94M36 65h108" stroke="#294b5c" stroke-width="4"/>
-        <path d="M48 32h25v14q0 13-13 13T48 46z" fill="#a74e37"/>
-        <rect x="103" y="29" width="25" height="27" fill="#81939b"/>
-        <circle cx="62" cy="83" r="7" fill="none" stroke="#ad8a45" stroke-width="4"/>
-        <path d="M62 90v13h7" fill="none" stroke="#ad8a45" stroke-width="4"/>
-        <circle cx="117" cy="88" r="14" fill="#fff9ec" stroke="#a74e37" stroke-width="3"/>
-        <path d="M117 78v11l6 4" fill="none" stroke="#294b5c" stroke-width="2"/>`,
-      hotel: `
-        <path d="M35 45l55-31 55 31z" fill="#294b5c"/>
-        <path d="M43 45h94v64H43z" fill="#b36d53"/>
-        ${[54, 76, 98, 120].map(x =>
-          `<path d="M${x} 54v10m0 8v10" stroke="#f6ebcf" stroke-width="8"/>`
-        ).join("")}
-        <path d="M80 110V96a10 10 0 0 1 20 0v14" fill="#294b5c"/>`,
-      dome: `
-        <circle cx="130" cy="24" r="13" fill="#a74e37"/>
-        <path d="M52 67a38 38 0 0 1 76 0z" fill="#294b5c"/>
-        <path d="M48 70h84v39H48z" fill="#b36d53"/>
-        <path d="M34 47v62m112-62v62" stroke="#294b5c" stroke-width="5"/>
-        <path d="M29 47l5-14 5 14m102 0 5-14 5 14" fill="#294b5c"/>
-        <path d="M79 110V97a11 11 0 0 1 22 0v13" fill="#294b5c"/>`,
-      modern: `
-        <rect x="35" y="18" width="110" height="86" fill="#f6eedb"
-          stroke="#294b5c" stroke-width="5"/>
-        <path d="M48 89l28-52 30 52z" fill="#81939b"/>
-        <rect x="88" y="48" width="30" height="37" fill="#a74e37"/>
-        <circle cx="124" cy="39" r="12" fill="#d9bb78"/>`,
-      arches: `
-        <path d="M34 108V56q6-26 56-45 50 19 56 45v52z" fill="#294b5c"/>
-        <path d="M49 108V62q4-20 41-35 37 15 41 35v46z" fill="#b36d53"/>
-        <path d="M66 108V69q2-14 24-25 22 11 24 25v39z" fill="#e5d9b9"/>`,
-      ferry: `
-        <circle cx="129" cy="29" r="15" fill="#a74e37"/>
-        <path d="M0 83h180v37H0z" fill="#81939b"/>
-        <path d="M31 74h118l-18 25H49z" fill="#294b5c"/>
-        <path d="M54 56h70v18H54z" fill="#fff7e6"/>
-        <path d="M67 46h44v10H67z" fill="#a74e37"/>`
-    };
-    return `<svg class="art" viewBox="0 0 180 120" aria-hidden="true">
-      ${shapes[kind] || shapes.modern}
-    </svg>`;
-  }
+  // 2. 封面和照片
 
   function picture(place) {
-    if (!place.image) return illustration(place.art);
+    if (!place.image) return "";
     return `<img src="${html(place.image)}" alt="${html(place.title)}"
       data-photo="${html(place.id)}">`;
   }
 
-  // 图片文件名写错时，仍然能继续读这本 zine。
+  // Missing photos should not replace real photos with sketch illustrations.
   main.addEventListener("error", event => {
     const img = event.target;
     if (!(img instanceof HTMLImageElement) || !img.dataset.photo) return;
-    if (img.closest(".visit-art")) {
-      img.remove();
-      img.parentElement?.classList.add("visit-art-empty");
-      return;
-    }
-    img.outerHTML = illustration(byId.get(img.dataset.photo)?.art);
+    const visitArt = img.closest(".visit-art");
+    img.remove();
+    visitArt?.classList.add("visit-art-empty");
   }, true);
 
   function cover(place) {
@@ -622,6 +575,12 @@
   }
 
   function renderReader(id, spread) {
+    const turnDirection = readerTurnDirection;
+    const turnProgress = readerTurnProgress;
+    const turnDuration = readerTurnDuration || 700;
+    readerTurnDirection = "";
+    readerTurnProgress = 0;
+    readerTurnDuration = 0;
     const p = byId.get(id);
     if (!p) return missing();
     const city = cities[p.cityId].name;
@@ -629,6 +588,8 @@
     const cityBooks = places.filter(place => place.cityId === p.cityId);
     const currentIndex = cityBooks.findIndex(place => place.id === id);
     const nextPlace = cityBooks[(currentIndex + 1) % cityBooks.length];
+    const turnAngle = (turnDirection === "forward" ? -1 : 1) *
+      turnProgress * 180;
     document.title = `${p.title} · The Atlas of Encounter`;
 
     const firstPair = () =>
@@ -685,7 +646,12 @@
         <a class="back-link" href="#/${p.cityId}">Back to the bookshelf</a>
         <span>${html(city)} / ${html(p.title)}</span>
       </div>
-      <div class="open-book">${second ? secondPair() : firstPair()}</div>
+      <div class="open-book${turnDirection ? ` turn-${turnDirection}` : ""}"
+        ${turnDirection
+          ? `style="--turn-start: ${turnAngle}deg; --turn-duration: ${turnDuration}ms"`
+          : ""}>
+        ${second ? secondPair() : firstPair()}
+      </div>
       <nav class="page-controls" aria-label="Zine navigation">
         <a class="page-jump" href="#/${p.cityId}">← Back to bookshelf</a>
         <div class="page-control-center">
@@ -763,11 +729,14 @@
         const item = entry(p.id);
         return `<article class="saved-place">
           <a class="saved-cover" href="${readLink(p)}" aria-label="Read ${html(p.title)}">
-            <span class="saved-name-mark"
-              style="--book: ${html(p.color)}; --book-ink: ${html(p.ink)}">
-              <span class="saved-name-rule"></span>
-              <strong>${html(p.title)}</strong>
-            </span>
+            ${p.image
+              ? `<img src="${html(p.image)}" alt=""
+                  data-photo="${html(p.id)}">`
+              : `<span class="saved-name-mark"
+                  style="--book: ${html(p.color)}; --book-ink: ${html(p.ink)}">
+                  <span class="saved-name-rule"></span>
+                  <strong>${html(p.title)}</strong>
+                </span>`}
           </a>
           <div><p class="eyebrow">${html(cities[p.cityId].name)}</p>
           <h2><a href="${readLink(p)}">${html(p.title)}</a></h2>
@@ -1012,6 +981,11 @@
   }
 
   document.addEventListener("click", event => {
+    if (event.target.closest("a.keep-reading")) {
+      readerTurnDirection = "forward";
+      readerTurnProgress = 0;
+      readerTurnDuration = 700;
+    }
     const button = event.target.closest("button");
     if (!button || button.disabled) return;
     const data = button.dataset;
@@ -1024,7 +998,12 @@
       renderAtlas();
     } else if (data.save) changeStatus(data.id, data.save);
     else if (data.remove) changeStatus(data.remove, null);
-    else if (data.turn !== undefined) location.hash = `/read/${data.id}/${data.turn}`;
+    else if (data.turn !== undefined) {
+      readerTurnDirection = data.turn === "1" ? "forward" : "backward";
+      readerTurnProgress = 0;
+      readerTurnDuration = 700;
+      location.hash = `/read/${data.id}/${data.turn}`;
+    }
     else if (data.action === "rotate-left") globe?.rotate(-18);
     else if (data.action === "rotate-right") globe?.rotate(18);
     else if (data.action === "reset-globe") globe?.reset();
@@ -1036,6 +1015,89 @@
       document.querySelector("#zine-search")?.focus();
     }
   });
+
+  function finishReaderDrag(event, complete) {
+    const drag = readerDrag;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    readerDrag = null;
+    if (!drag.direction) return;
+
+    drag.book.classList.remove("is-dragging", `drag-${drag.direction}`);
+    if (complete && drag.progress >= 0.28) {
+      const place = byId.get(drag.id);
+      if (!place) return;
+      readerTurnDirection = drag.direction;
+      readerTurnProgress = drag.progress;
+      readerTurnDuration = Math.max(180, Math.round(780 * (1 - drag.progress)));
+      location.hash = readLink(place, drag.direction === "forward" ? 1 : 0);
+      return;
+    }
+
+    const settleClass = `settle-${drag.direction}`;
+    drag.book.classList.add(settleClass);
+    drag.book.style.setProperty("--turn-angle", "0deg");
+    setTimeout(() => {
+      drag.book.classList.remove(settleClass);
+      drag.book.style.removeProperty("--turn-angle");
+    }, 240);
+  }
+
+  main.addEventListener("pointerdown", event => {
+    const target = event.target instanceof Element ? event.target : null;
+    const book = target?.closest(".open-book");
+    if (!book || (event.pointerType === "mouse" && event.button !== 0) ||
+        target.closest("a, button, input, textarea, select, [contenteditable='true']")) {
+      return;
+    }
+    const route = location.hash.match(/^#\/read\/([^/]+)\/([01])$/);
+    if (!route) return;
+
+    readerDrag = {
+      book,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      id: route[1],
+      spread: route[2],
+      direction: "",
+      progress: 0
+    };
+    event.preventDefault();
+    book.setPointerCapture(event.pointerId);
+  });
+
+  main.addEventListener("pointermove", event => {
+    const drag = readerDrag;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const deltaX = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+
+    if (!drag.direction) {
+      if (Math.abs(deltaX) < 8 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) {
+        return;
+      }
+      const direction = deltaX < 0 ? "forward" : "backward";
+      if ((direction === "forward" && drag.spread !== "0") ||
+          (direction === "backward" && drag.spread !== "1")) {
+        return;
+      }
+      drag.direction = direction;
+      drag.book.classList.add("is-dragging", `drag-${direction}`);
+    }
+
+    const dragDistance = drag.direction === "forward" ? -deltaX : deltaX;
+    drag.progress = Math.min(
+      0.92,
+      Math.max(0, dragDistance / Math.max(drag.book.clientWidth / 2, 1))
+    );
+    const angle = (drag.direction === "forward" ? -1 : 1) *
+      drag.progress * 180;
+    drag.book.style.setProperty("--turn-angle", `${angle}deg`);
+    event.preventDefault();
+  });
+
+  main.addEventListener("pointerup", event => finishReaderDrag(event, true));
+  main.addEventListener("pointercancel", event => finishReaderDrag(event, false));
 
   main.addEventListener("input", event => {
     if (event.target.id === "zine-search") {
@@ -1064,7 +1126,13 @@
     if (!place) return;
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
-      location.hash = readLink(place, event.key === "ArrowRight" ? 1 : 0);
+      const nextSpread = event.key === "ArrowRight" ? "1" : "0";
+      if (nextSpread !== match[2]) {
+        readerTurnDirection = nextSpread === "1" ? "forward" : "backward";
+        readerTurnProgress = 0;
+        readerTurnDuration = 700;
+        location.hash = readLink(place, Number(nextSpread));
+      }
     }
     if (event.key === "Escape") location.hash = "/" + place.cityId;
   });
