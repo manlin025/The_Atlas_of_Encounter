@@ -62,8 +62,6 @@
   let personalMap;
   let toastTimer;
   let readerTurnDirection = "";
-  let readerTurnProgress = 0;
-  let readerTurnDuration = 0;
   let readerDrag = null;
 
   // 1. 通用工具和收藏
@@ -576,11 +574,7 @@
 
   function renderReader(id, spread) {
     const turnDirection = readerTurnDirection;
-    const turnProgress = readerTurnProgress;
-    const turnDuration = readerTurnDuration || 700;
     readerTurnDirection = "";
-    readerTurnProgress = 0;
-    readerTurnDuration = 0;
     const p = byId.get(id);
     if (!p) return missing();
     const city = cities[p.cityId].name;
@@ -588,8 +582,6 @@
     const cityBooks = places.filter(place => place.cityId === p.cityId);
     const currentIndex = cityBooks.findIndex(place => place.id === id);
     const nextPlace = cityBooks[(currentIndex + 1) % cityBooks.length];
-    const turnAngle = (turnDirection === "forward" ? -1 : 1) *
-      turnProgress * 180;
     document.title = `${p.title} · The Atlas of Encounter`;
 
     const firstPair = () =>
@@ -646,10 +638,10 @@
         <a class="back-link" href="#/${p.cityId}">Back to the bookshelf</a>
         <span>${html(city)} / ${html(p.title)}</span>
       </div>
-      <div class="open-book${turnDirection ? ` turn-${turnDirection}` : ""}"
-        ${turnDirection
-          ? `style="--turn-start: ${turnAngle}deg; --turn-duration: ${turnDuration}ms"`
-          : ""}>
+      <div class="open-book${turnDirection ? ` turn-${turnDirection}` : ""}">
+        <div class="turn-underlay" aria-hidden="true" inert>
+          ${second ? firstPair() : secondPair()}
+        </div>
         ${second ? secondPair() : firstPair()}
       </div>
       <nav class="page-controls" aria-label="Zine navigation">
@@ -664,6 +656,55 @@
           : ""}
       </nav>
     </section>`;
+
+    const book = main.querySelector(".open-book");
+    const underlay = book.querySelector(".turn-underlay");
+    const currentPages = book.querySelectorAll(":scope > .book-page");
+    const targetPages = underlay.querySelectorAll(".book-page");
+    underlay.querySelectorAll("[id]").forEach(element =>
+      element.removeAttribute("id")
+    );
+    underlay.querySelectorAll("label[for]").forEach(label =>
+      label.removeAttribute("for")
+    );
+
+    const direction = second ? "backward" : "forward";
+    const sourcePage = currentPages[second ? 0 : 1];
+    const destinationPage = targetPages[second ? 1 : 0];
+    const sheet = document.createElement("div");
+    sheet.className = `turn-sheet turn-sheet-${direction}`;
+    sheet.setAttribute("aria-hidden", "true");
+    sheet.inert = true;
+
+    for (const [faceName, page] of [
+      ["turn-front", sourcePage],
+      ["turn-back", destinationPage]
+    ]) {
+      const face = document.createElement("div");
+      face.className = `turn-face ${faceName}`;
+      const clone = page.cloneNode(true);
+      clone.querySelectorAll("[id]").forEach(element =>
+        element.removeAttribute("id")
+      );
+      clone.querySelectorAll("label[for]").forEach(label =>
+        label.removeAttribute("for")
+      );
+      face.append(clone);
+      sheet.append(face);
+    }
+    const faces = [...sheet.children];
+    for (let i = 0; i < 20; i++) {
+      const strip = document.createElement("div");
+      strip.className = "turn-strip";
+      strip.style.setProperty("--slice", i);
+      faces.forEach(face => strip.append(face.cloneNode(true)));
+      sheet.append(strip);
+    }
+    faces.forEach(face => face.remove());
+    const corner = document.createElement("span");
+    corner.className = `turn-corner turn-corner-${direction}`;
+    corner.setAttribute("aria-hidden", "true");
+    book.append(sheet, corner);
   }
 
   // 6. My Atlas 和个人地图
@@ -980,13 +1021,94 @@
     updateNav();
   }
 
-  document.addEventListener("click", event => {
-    if (event.target.closest("a.keep-reading")) {
-      readerTurnDirection = "forward";
-      readerTurnProgress = 0;
-      readerTurnDuration = 700;
+  function paintTurn(sheet, progress) {
+    sheet.progress = progress;
+    const backward = sheet.classList.contains("turn-sheet-backward");
+    const width = sheet.offsetWidth;
+    const step = width / 20;
+    const bend = Math.sin(progress * Math.PI) * 0.65;
+    let x = 0, z = 0;
+    for (let i = 0; i < 20; i++) {
+      const strip = sheet.children[backward ? 19 - i : i];
+      const angle = progress * Math.PI + bend * (i / 19 - 0.5);
+      strip.style.transformOrigin = backward ? "right center" : "left center";
+      strip.style.transform = `translate3d(${backward ? width - x - step : x}px,0,${z}px) rotateY(${(backward ? 1 : -1) * angle * 180 / Math.PI}deg)`;
+      strip.style.setProperty("--shade", Math.abs(Math.sin(angle)) * 0.22);
+      x += step * Math.cos(angle);
+      z += step * Math.sin(angle);
     }
-    const button = event.target.closest("button");
+  }
+
+  function tweenTurn(sheet, target, duration, done) {
+    cancelAnimationFrame(sheet.frame);
+    const from = sheet.progress || 0;
+    const start = performance.now();
+    const tick = now => {
+      if (!sheet.isConnected) return;
+      const t = Math.min(1, (now - start) / duration);
+      paintTurn(sheet, from + (target - from) * t * t * (3 - 2 * t));
+      if (t < 1) sheet.frame = requestAnimationFrame(tick);
+      else done();
+    };
+    sheet.frame = requestAnimationFrame(tick);
+  }
+
+  function startReaderTurn(book, direction, onComplete, duration = 900) {
+    if (!book || book.classList.contains("is-turn-committing")) return false;
+
+    const reducedMotion =
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) {
+      onComplete();
+      return true;
+    }
+
+    const sheet = book.querySelector(".turn-sheet");
+    if (!sheet || !sheet.classList.contains(`turn-sheet-${direction}`)) {
+      onComplete();
+      return true;
+    }
+
+    book.classList.add(`is-turning-${direction}`);
+    book.classList.add("is-turn-committing");
+    sheet.classList.add("is-active");
+
+    const sourceHash = location.hash;
+    paintTurn(sheet, sheet.progress || 0);
+    tweenTurn(sheet, 1, duration, () => {
+      book.classList.remove("is-turn-committing");
+      if (location.hash === sourceHash && book.isConnected) onComplete();
+    });
+    return true;
+  }
+
+  function returnReaderTurn(book) {
+    const sheet = book.querySelector(".turn-sheet.is-active");
+    if (!sheet) return;
+    book.classList.add("is-turn-committing");
+    tweenTurn(sheet, 0, 320, () => {
+      sheet.classList.remove("is-active", "is-committing");
+      sheet.style.removeProperty("--turn-angle");
+      sheet.style.removeProperty("--turn-duration");
+      book.classList.remove("is-turning-forward", "is-turning-backward");
+      book.classList.remove("is-turn-committing");
+    });
+  }
+
+  document.addEventListener("click", event => {
+    const target = event.target instanceof Element ? event.target : null;
+    const keepReading = target?.closest("a.keep-reading");
+    if (keepReading) {
+      event.preventDefault();
+      startReaderTurn(
+        main.querySelector(".open-book"),
+        "forward",
+        () => { location.hash = keepReading.hash; }
+      );
+      return;
+    }
+
+    const button = target?.closest("button");
     if (!button || button.disabled) return;
     const data = button.dataset;
 
@@ -999,10 +1121,12 @@
     } else if (data.save) changeStatus(data.id, data.save);
     else if (data.remove) changeStatus(data.remove, null);
     else if (data.turn !== undefined) {
-      readerTurnDirection = data.turn === "1" ? "forward" : "backward";
-      readerTurnProgress = 0;
-      readerTurnDuration = 700;
-      location.hash = `/read/${data.id}/${data.turn}`;
+      const direction = data.turn === "1" ? "forward" : "backward";
+      startReaderTurn(
+        main.querySelector(".open-book"),
+        direction,
+        () => { location.hash = `/read/${data.id}/${data.turn}`; }
+      );
     }
     else if (data.action === "rotate-left") globe?.rotate(-18);
     else if (data.action === "rotate-right") globe?.rotate(18);
@@ -1020,37 +1144,56 @@
     const drag = readerDrag;
     if (!drag || drag.pointerId !== event.pointerId) return;
     readerDrag = null;
-    if (!drag.direction) return;
+    if (drag.book.hasPointerCapture(event.pointerId)) drag.book.releasePointerCapture(event.pointerId);
+    if (!drag.started) return;
 
-    drag.book.classList.remove("is-dragging", `drag-${drag.direction}`);
-    if (complete && drag.progress >= 0.28) {
+    drag.book.classList.remove("is-dragging");
+    if (complete && drag.progress > 0.5) {
       const place = byId.get(drag.id);
-      if (!place) return;
-      readerTurnDirection = drag.direction;
-      readerTurnProgress = drag.progress;
-      readerTurnDuration = Math.max(180, Math.round(780 * (1 - drag.progress)));
-      location.hash = readLink(place, drag.direction === "forward" ? 1 : 0);
+      if (!place) {
+        returnReaderTurn(drag.book);
+        return;
+      }
+      const started = startReaderTurn(
+        drag.book,
+        drag.direction,
+        () => {
+          location.hash = readLink(place, drag.direction === "forward" ? 1 : 0);
+        },
+        Math.max(180, Math.round(760 * (1 - drag.progress)))
+      );
+      if (!started) returnReaderTurn(drag.book);
       return;
     }
 
-    const settleClass = `settle-${drag.direction}`;
-    drag.book.classList.add(settleClass);
-    drag.book.style.setProperty("--turn-angle", "0deg");
-    setTimeout(() => {
-      drag.book.classList.remove(settleClass);
-      drag.book.style.removeProperty("--turn-angle");
-    }, 240);
+    returnReaderTurn(drag.book);
   }
 
   main.addEventListener("pointerdown", event => {
     const target = event.target instanceof Element ? event.target : null;
     const book = target?.closest(".open-book");
-    if (!book || (event.pointerType === "mouse" && event.button !== 0) ||
+    if (!book || readerDrag ||
+        (event.pointerType === "mouse" && event.button !== 0) ||
         target.closest("a, button, input, textarea, select, [contenteditable='true']")) {
       return;
     }
+    if (book.classList.contains("is-turning-forward") ||
+        book.classList.contains("is-turning-backward")) return;
     const route = location.hash.match(/^#\/read\/([^/]+)\/([01])$/);
     if (!route) return;
+
+    const direction = route[2] === "0" ? "forward" : "backward";
+    const page = target.closest(".book-page");
+    const currentPages = book.querySelectorAll(":scope > .book-page");
+    const sourcePage = currentPages[direction === "forward" ? 1 : 0];
+    if (page !== sourcePage && !target.closest(".turn-corner")) return;
+    const bounds = sourcePage.getBoundingClientRect();
+    const edgeZone = Math.min(56, bounds.width * 0.2);
+    if (event.clientY < bounds.bottom - 64) return;
+    if ((direction === "forward" && event.clientX < bounds.right - edgeZone) ||
+        (direction === "backward" && event.clientX > bounds.left + edgeZone)) {
+      return;
+    }
 
     readerDrag = {
       book,
@@ -1058,8 +1201,8 @@
       startX: event.clientX,
       startY: event.clientY,
       id: route[1],
-      spread: route[2],
-      direction: "",
+      direction,
+      started: false,
       progress: 0
     };
     event.preventDefault();
@@ -1072,32 +1215,25 @@
     const deltaX = event.clientX - drag.startX;
     const deltaY = event.clientY - drag.startY;
 
-    if (!drag.direction) {
-      if (Math.abs(deltaX) < 8 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) {
-        return;
-      }
-      const direction = deltaX < 0 ? "forward" : "backward";
-      if ((direction === "forward" && drag.spread !== "0") ||
-          (direction === "backward" && drag.spread !== "1")) {
-        return;
-      }
-      drag.direction = direction;
-      drag.book.classList.add("is-dragging", `drag-${direction}`);
+    const dragDistance = drag.direction === "forward" ? -deltaX : deltaX;
+    if (!drag.started) {
+      if (dragDistance < 8 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) return;
+      drag.started = true;
+      drag.book.classList.add("is-dragging", `is-turning-${drag.direction}`);
+      drag.book.querySelector(".turn-sheet").classList.add("is-active");
     }
 
-    const dragDistance = drag.direction === "forward" ? -deltaX : deltaX;
     drag.progress = Math.min(
       0.92,
-      Math.max(0, dragDistance / Math.max(drag.book.clientWidth / 2, 1))
+      Math.max(0, dragDistance / Math.max(drag.book.clientWidth, 1))
     );
-    const angle = (drag.direction === "forward" ? -1 : 1) *
-      drag.progress * 180;
-    drag.book.style.setProperty("--turn-angle", `${angle}deg`);
+    paintTurn(drag.book.querySelector(".turn-sheet"), drag.progress);
     event.preventDefault();
   });
 
   main.addEventListener("pointerup", event => finishReaderDrag(event, true));
   main.addEventListener("pointercancel", event => finishReaderDrag(event, false));
+  main.addEventListener("lostpointercapture", event => finishReaderDrag(event, false));
 
   main.addEventListener("input", event => {
     if (event.target.id === "zine-search") {
@@ -1121,17 +1257,19 @@
   document.addEventListener("keydown", event => {
     if (event.target.matches("input, textarea, select") ||
         event.target.isContentEditable || document.querySelector("dialog[open]")) return;
-    const match = location.hash.match(/^#\/read\/([^/]+)\/[01]$/);
+    const match = location.hash.match(/^#\/read\/([^/]+)\/([01])$/);
     const place = match && byId.get(match[1]);
     if (!place) return;
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
       const nextSpread = event.key === "ArrowRight" ? "1" : "0";
       if (nextSpread !== match[2]) {
-        readerTurnDirection = nextSpread === "1" ? "forward" : "backward";
-        readerTurnProgress = 0;
-        readerTurnDuration = 700;
-        location.hash = readLink(place, Number(nextSpread));
+        const direction = nextSpread === "1" ? "forward" : "backward";
+        startReaderTurn(
+          main.querySelector(".open-book"),
+          direction,
+          () => { location.hash = readLink(place, Number(nextSpread)); }
+        );
       }
     }
     if (event.key === "Escape") location.hash = "/" + place.cityId;
