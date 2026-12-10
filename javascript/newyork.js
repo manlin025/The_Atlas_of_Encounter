@@ -91,7 +91,8 @@ window.ATLAS_CITIES["new-york"] = {
     {
       id: "nyc-met",
       title: "The Met",
-      image: "images/new-york/met2.jpg",
+      image: "images/new-york/met.jpg",
+      visitImage: "images/new-york/met2.jpg",
 
       category: "Art",
       area: "Fifth Avenue · Manhattan",
@@ -338,7 +339,6 @@ window.ATLAS_CITIES["new-york"] = {
 //左边的大图
 const newYorkPhotos = {
   "nyc-soho": "new-york/soho.jpg",
-  "nyc-met": "new-york/met2.jpg",
   "nyc-broadway": "new-york/broadway.jpg",
   "nyc-salon94": "new-york/salon.jpg",
   "nyc-neue-galerie": "new-york/galerie.jpg",
