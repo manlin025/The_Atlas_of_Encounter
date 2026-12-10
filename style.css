@@ -2877,3 +2877,115 @@ noscript p {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+@media (min-width: 1600px) {
+  .site-header,
+  main,
+  .site-footer {
+    max-width: min(94vw, 2000px);
+  }
+
+  .site-header {
+    height: clamp(104px, 6vw, 128px);
+  }
+
+  .site-header nav {
+    gap: clamp(34px, 2.2vw, 48px);
+  }
+
+  .site-header nav a {
+    font-size: clamp(14px, 0.9vw, 17px);
+  }
+
+  .brand {
+    font-size: clamp(17px, 1vw, 21px);
+  }
+
+  .home-hero {
+    min-height: clamp(650px, 78vh, 900px);
+    padding: clamp(48px, 4vw, 82px) 6% 40px;
+  }
+
+  .hero-copy h1 {
+    font-size: clamp(80px, 5vw, 110px);
+  }
+
+  .hero-intro {
+    font-size: clamp(25px, 1.8vw, 33px);
+  }
+
+  .featured-edition {
+    gap: clamp(23px, 1.5vw, 30px);
+  }
+
+  .tiny-cover {
+    width: clamp(82px, 5vw, 104px);
+    height: clamp(114px, 7vw, 146px);
+  }
+
+  .globe-caption {
+    font-size: clamp(12px, 0.85vw, 15px);
+  }
+
+  #globe {
+    height: clamp(530px, 36vw, 720px);
+  }
+
+  .globe-controls {
+    gap: 16px;
+    font-size: 14px;
+  }
+
+  .shelf-heading h1 {
+    font-size: clamp(80px, 4.5vw, 96px);
+  }
+
+  .reader-top,
+  .open-book,
+  .page-controls {
+    max-width: min(88vw, 1600px);
+  }
+
+  .book-page {
+    min-height: clamp(690px, 42vw, 820px);
+    padding-right: clamp(38px, 3vw, 56px);
+    padding-left: clamp(38px, 3vw, 56px);
+  }
+
+  .page-number {
+    right: clamp(38px, 3vw, 56px);
+    left: clamp(38px, 3vw, 56px);
+  }
+
+  .title-page h1 {
+    font-size: clamp(43px, 3vw, 58px);
+  }
+
+  .book-page h2 {
+    font-size: clamp(31px, 2.1vw, 40px);
+  }
+
+  .book-page > p:not(.eyebrow):not(.note-feedback):not(.zine-subtitle) {
+    font-size: clamp(16px, 0.95vw, 18px);
+  }
+
+  .atlas-heading h1 {
+    font-size: clamp(72px, 4vw, 88px);
+  }
+
+  #atlas-map {
+    height: clamp(410px, 28vw, 560px);
+  }
+
+  .about-page h1 {
+    font-size: clamp(70px, 4vw, 88px);
+  }
+
+  .about-columns {
+    gap: clamp(70px, 5vw, 120px);
+  }
+
+  .site-footer {
+    font-size: clamp(12px, 0.75vw, 15px);
+  }
+}
