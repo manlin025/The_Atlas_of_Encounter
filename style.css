@@ -1557,6 +1557,8 @@ dialog > p {
 
 .atlas-heading .outline-button {
   flex-shrink: 0;
+  background: var(--blue);
+  color: white;
 }
 
 .atlas-toolbar {
