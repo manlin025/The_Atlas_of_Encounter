@@ -1041,16 +1041,27 @@
 
   function tweenTurn(sheet, target, duration, done) {
     cancelAnimationFrame(sheet.frame);
+    clearTimeout(sheet.timer);
     const from = sheet.progress || 0;
     const start = performance.now();
     const tick = now => {
       if (!sheet.isConnected) return;
       const t = Math.min(1, (now - start) / duration);
       paintTurn(sheet, from + (target - from) * t * t * (3 - 2 * t));
-      if (t < 1) sheet.frame = requestAnimationFrame(tick);
+      if (t < 1) {
+        sheet.frame = requestAnimationFrame(tick);
+      }
       else done();
     };
     sheet.frame = requestAnimationFrame(tick);
+    // Background tabs may suspend animation frames; never leave the reader locked.
+    sheet.timer = setTimeout(() => {
+      cancelAnimationFrame(sheet.frame);
+      if (sheet.isConnected && sheet.progress !== target) {
+        paintTurn(sheet, target);
+        done();
+      }
+    }, duration + 100);
   }
 
   function startReaderTurn(book, direction, onComplete, duration = 900) {

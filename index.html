@@ -39,7 +39,7 @@
       gap: 24px;
       margin-top: 32px;
       padding: 30px 0;
-      border-top: 1px solid #d5d5cb;
+      border-top: 1px solid var(--line);
       color: #283d47;
     }
 
@@ -58,7 +58,7 @@
       width: 40px;
       height: 40px;
       padding: 0;
-      border: 1px solid #9da69f;
+      border: 1px solid var(--line);
       border-radius: 50%;
       background: transparent;
       color: #283d47;
@@ -94,8 +94,9 @@
       scroll-snap-type: x mandatory;
       overscroll-behavior-x: contain;
       scrollbar-width: thin;
-      scrollbar-color: #c9ccc4 transparent;
-      mask-image: linear-gradient(to right, transparent 0, #000 8px, #000 calc(100% - 18px), transparent 100%);
+      scrollbar-color: var(--line) transparent;
+      /* Keep the first divider fully opaque; fade only the trailing cards. */
+      mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
     }
 
     .city-strip-card {
@@ -110,7 +111,7 @@
       min-height: 126px;
       padding: 10px clamp(14px, 2.4vw, 38px);
       border: 0;
-      border-left: 1px solid #d5d5cb;
+      border-left: 1px solid #9da69f;
       background: transparent;
       color: inherit;
       font: inherit;
