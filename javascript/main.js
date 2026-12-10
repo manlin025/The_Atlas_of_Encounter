@@ -752,7 +752,7 @@
       <div class="atlas-heading"><div>
         <p class="eyebrow">Your collection</p><h1>My Atlas</h1>
       </div><button class="outline-button" data-action="export"
-        ${hasData ? "" : "disabled"}>Download my atlas</button></div>
+        ${hasData ? "" : "disabled"}>Download my atlas (PNG)</button></div>
       <div class="filters">${[
         ["all", "All places"], ["want", "Want to Visit"], ["visited", "Visited"]
       ].map(([key, label]) => `<button data-filter="${key}"
@@ -807,25 +807,158 @@
   }
 
   function exportAtlas() {
-    const data = {
-      title: "The Atlas of Encounter",
-      exportedAt: new Date().toISOString(),
-      places: places.filter(p => entry(p.id).status || entry(p.id).note)
-        .map(p => ({
-          id: p.id, title: p.title, city: cities[p.cityId].name,
-          ...entry(p.id), coordinates: { latitude: p.lat, longitude: p.lng }
-        }))
-    };
-    const url = URL.createObjectURL(new Blob(
-      [JSON.stringify(data, null, 2)], { type: "application/json" }
-    ));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "my-atlas-of-encounter.json";
-    document.body.append(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const records = places
+      .filter(p => entry(p.id).status || entry(p.id).note)
+      .map(place => ({ place, saved: entry(place.id) }));
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) {
+      notify("Your browser could not create the atlas image.");
+      return;
+    }
+
+    const width = 1400;
+    const margin = 96;
+    const contentWidth = width - margin * 2;
+    const titleFont = "42px Georgia, serif";
+    const noteFont = "24px Arial, sans-serif";
+
+    function wrapText(text, font, maxWidth) {
+      context.font = font;
+      const lines = [];
+      let line = "";
+      const tokens = String(text).match(/\s+|[^\s]+/gu) || [];
+      for (const token of tokens) {
+        if (/^\s+$/u.test(token)) {
+          if (line && context.measureText(line + " ").width <= maxWidth) {
+            line += " ";
+          } else if (line) {
+            lines.push(line);
+            line = "";
+          }
+          continue;
+        }
+        if (context.measureText(line + token).width <= maxWidth) {
+          line += token;
+          continue;
+        }
+        if (line) {
+          lines.push(line.trimEnd());
+          line = "";
+        }
+        for (const character of token) {
+          if (context.measureText(line + character).width > maxWidth && line) {
+            lines.push(line);
+            line = "";
+          }
+          line += character;
+        }
+      }
+      if (line) lines.push(line.trimEnd());
+      return lines;
+    }
+
+    const cards = records.map(({ place, saved }) => {
+      const titleLines = wrapText(place.title, titleFont, contentWidth - 64);
+      const noteLines = saved.note
+        ? wrapText(saved.note, noteFont, contentWidth - 64)
+        : [];
+      const height = 110 + titleLines.length * 54 +
+        (noteLines.length ? 18 + noteLines.length * 34 : 0);
+      return { place, saved, titleLines, noteLines, height };
+    });
+
+    const cardsHeight = cards.reduce((total, card) => total + card.height, 0) +
+      Math.max(0, cards.length - 1) * 20;
+    const headerHeight = 300;
+    const footerHeight = 110;
+    canvas.width = width;
+    canvas.height = margin + headerHeight + cardsHeight + footerHeight;
+
+    context.fillStyle = "#f7f6f0";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "#a74e37";
+    context.font = "16px Arial, sans-serif";
+    context.fillText("THE ATLAS OF ENCOUNTER", margin, 104);
+    context.fillStyle = "#283d47";
+    context.font = "68px Georgia, serif";
+    context.fillText("My Atlas", margin, 196);
+    context.fillStyle = "#647077";
+    context.font = "20px Arial, sans-serif";
+    context.fillText(
+      `${records.length} saved ${records.length === 1 ? "place" : "places"} · ` +
+        new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(new Date()),
+      margin,
+      246
+    );
+    context.strokeStyle = "#d8d9cf";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(margin, 282);
+    context.lineTo(width - margin, 282);
+    context.stroke();
+
+    let y = margin + headerHeight;
+    for (const card of cards) {
+      context.fillStyle = "#fffef8";
+      context.fillRect(margin, y, contentWidth, card.height);
+      context.strokeStyle = "#d8d9cf";
+      context.strokeRect(margin, y, contentWidth, card.height);
+
+      const textX = margin + 32;
+      context.fillStyle = "#647077";
+      context.font = "17px Arial, sans-serif";
+      context.fillText(cities[card.place.cityId].name.toUpperCase(), textX, y + 40);
+      context.textAlign = "right";
+      context.fillStyle = card.saved.status === "visited" ? "#64745a" : "#a74e37";
+      context.fillText(
+        card.saved.status === "visited" ? "VISITED" :
+          card.saved.status === "want" ? "WANT TO VISIT" : "NOTE",
+        width - margin - 32,
+        y + 40
+      );
+      context.textAlign = "left";
+      context.fillStyle = "#283d47";
+      context.font = titleFont;
+      let textY = y + 104;
+      for (const line of card.titleLines) {
+        context.fillText(line, textX, textY);
+        textY += 54;
+      }
+      if (card.noteLines.length) {
+        context.fillStyle = "#647077";
+        context.font = noteFont;
+        textY += 4;
+        for (const line of card.noteLines) {
+          context.fillText(line, textX, textY);
+          textY += 34;
+        }
+      }
+      y += card.height + 20;
+    }
+
+    context.fillStyle = "#647077";
+    context.font = "18px Arial, sans-serif";
+    context.fillText(
+      "Your places and notes are saved in this browser.",
+      margin,
+      canvas.height - 44
+    );
+
+    canvas.toBlob(blob => {
+      if (!blob) {
+        notify("Your browser could not create the atlas image.");
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "my-atlas-of-encounter.png";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, "image/png");
   }
 
   // 7. 页面切换和按钮

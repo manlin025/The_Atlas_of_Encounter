@@ -40,7 +40,7 @@ html {
 body {
   margin: 0;
   background:
-    linear-gradient(rgb(247 246 240 / 74%), rgb(247 246 240 / 74%)),
+    linear-gradient(rgb(247 246 240 / 75%), rgb(247 246 240 / 75%)),
     url("images/night.png") center / cover fixed no-repeat;
   color: var(--ink);
   font-family: var(--sans);
@@ -163,7 +163,7 @@ main:focus {
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--blue);
 }
 
 .brand {
@@ -275,13 +275,13 @@ main {
   justify-content: space-between;
   gap: 24px;
   border-top: 1px solid var(--line);
-  color: var(--muted);
+  color: var(--blue);
   font-size: 12px;
 }
 
 .site-footer span span {
   margin-left: 8px;
-  color: var(--rust);
+  color: var(--blue);
   font-size: 18px;
 }
 
@@ -542,7 +542,7 @@ main {
   flex-wrap: wrap;
   gap: 13px;
   margin-top: -4px;
-  color: var(--muted);
+  color: var(--blue);
   font-size: 12px;
 }
 
@@ -1097,7 +1097,7 @@ dialog > p {
 
 .reader-page {
   padding: 28px 4% 82px;
-  background: #eeefe9;
+  background: transparent;
 }
 
 .reader-top {
@@ -1519,6 +1519,20 @@ dialog > p {
 
 .atlas-page {
   padding: 44px 5%;
+}
+
+.atlas-page > .empty-state {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.atlas-page > .filters + .empty-state {
+  margin-top: 16px;
+}
+
+.atlas-page > .empty-state + .secondary {
+  margin-top: 16px;
 }
 
 .atlas-heading {
