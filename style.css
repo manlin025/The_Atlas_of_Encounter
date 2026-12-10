@@ -1194,11 +1194,11 @@ dialog > p {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 530px;
+  width: 100%;
   max-width: 100%;
   min-height: 0;
-  height: 424px;
-  aspect-ratio: 5 / 4;
+  height: auto;
+  aspect-ratio: 1 / 1;
   margin: 24px 0 0;
   overflow: hidden;
   background: #eee5d7;
@@ -2508,7 +2508,7 @@ noscript p {
     min-height: 0;
     width: 82%;
     height: auto;
-    aspect-ratio: 5 / 4;
+    aspect-ratio: 1 / 1;
     margin-top: 25px;
   }
 
