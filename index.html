@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <meta
+    name="description"
+    content="Explore cities through cultural zines and save the places that matter to you."
+  >
+
+  <title>The Atlas of Encounter</title>
+
+  <link rel="stylesheet" href="style.css">
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
+  >
+
+  <!-- 地球和地图 -->
+  <script defer src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script defer src="javascript/newyork.js"></script>
+  <script defer src="javascript/istanbul.js"></script>
+  <script defer src="javascript/paris.js"></script>
+  <script defer src="javascript/tokyo.js"></script>
+  <script src="javascript/mexicocity.js"></script>
+  <script src="javascript/morocco.js"></script>
+  <script defer src="javascript/main.js"></script>
+
+  <style>
+    /* 首页底部：左边标题固定，右边城市可以横滑 */
+    .home-city-strip {
+      display: grid;
+      grid-template-columns: minmax(160px, 1.1fr) minmax(0, 3fr);
+      align-items: center;
+      gap: 24px;
+      margin-top: 32px;
+      padding: 30px 0;
+      border-top: 1px solid #d5d5cb;
+      color: #283d47;
+    }
+
+    .city-strip-heading {
+      margin: 8px 0 14px;
+      font: 400 26px/1.2 Lora, Georgia, serif;
+    }
+
+    .city-strip-controls {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .city-strip-controls button {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border: 1px solid #9da69f;
+      border-radius: 50%;
+      background: transparent;
+      color: #283d47;
+      font: 600 17px/1 inherit;
+      cursor: pointer;
+    }
+
+    .city-strip-hint {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-top: 12px;
+      color: #65706e;
+      font-size: 11px;
+      letter-spacing: 0.4px;
+    }
+
+    .city-strip-hint::before {
+      content: "";
+      width: 28px;
+      border-top: 1px solid #a74e37;
+    }
+
+    .city-strip-controls button:hover {
+      border-color: #a74e37;
+      color: #a74e37;
+    }
+
+    .city-strip-track {
+      display: flex;
+      min-width: 0;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      overscroll-behavior-x: contain;
+      scrollbar-width: thin;
+      scrollbar-color: #c9ccc4 transparent;
+      mask-image: linear-gradient(to right, transparent 0, #000 8px, #000 calc(100% - 18px), transparent 100%);
+    }
+
+    .city-strip-card {
+      box-sizing: border-box;
+      display: flex;
+      flex: 0 0 calc(100% / 3);
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 10px;
+      min-width: 0;
+      min-height: 126px;
+      padding: 10px clamp(14px, 2.4vw, 38px);
+      border: 0;
+      border-left: 1px solid #d5d5cb;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      text-decoration: none;
+      cursor: pointer;
+      scroll-snap-align: start;
+    }
+
+    .city-strip-card strong {
+      font: 400 clamp(26px, 2.5vw, 38px)/1.15 Lora, Georgia, serif;
+    }
+
+    .city-strip-card small {
+      color: #65706e;
+    }
+
+    .city-strip-card:first-child strong,
+    .city-strip-card:hover strong {
+      color: #a74e37;
+    }
+
+    .city-strip-card:focus-visible {
+      outline: 2px solid #a74e37;
+      outline-offset: -3px;
+    }
+
+    .ny-cover-art {
+      display: grid;
+      width: 100%;
+      height: 100%;
+      min-height: 96px;
+      place-items: center;
+      background: #344f66;
+      color: #fff9ec;
+      font: 400 36px Georgia, serif;
+    }
+
+    @media (max-width: 650px) {
+      .home-city-strip {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+      }
+
+      .city-strip-intro {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .city-strip-heading {
+        margin-bottom: 0;
+      }
+
+      /* 露出下一张卡的一点边缘，提示可以继续滑 */
+      .city-strip-card {
+        flex-basis: 76%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- 顶部导航 -->
+  <header class="site-header">
+    <a class="brand" href="#/" aria-label="The Atlas of Encounter home">
+      <span class="brand-star" aria-hidden="true">✶</span>
+      <span>The Atlas<br><i>of Encounter</i></span>
+    </a>
+
+    <nav aria-label="Main navigation">
+      <a href="#/" data-nav="explore" aria-current="page">Explore</a>
+
+      <a href="#/atlas" data-nav="atlas">
+        My Atlas <span id="saved-count" hidden>0</span>
+      </a>
+
+      <a href="about.html" data-nav="about">About</a>
+    </nav>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="home-hero">
+      <!-- 首页左边 -->
+      <div class="hero-copy">
+        <p class="eyebrow">For the curious, wherever you are</p>
+
+        <h1>The Atlas<br><em>of Encounter</em></h1>
+
+        <p class="hero-intro">
+          Find a city through the<br>
+          stories it holds.
+        </p>
+
+        <p class="hero-description">
+          A globe of places. A shelf of stories.<br>
+          A little space for your own discoveries.
+        </p>
+
+        <!-- 首页第一本：纽约 -->
+        <a class="featured-edition" href="#/new-york">
+          <div class="tiny-cover" aria-hidden="true">
+            <div class="ny-cover-art">NY</div>
+          </div>
+
+          <div>
+            <span class="eyebrow">Your first chapter</span>
+            <strong>New York</strong>
+            <span>SoHo, museums &amp; Broadway</span>
+            <b>Open the zines</b>
+          </div>
+        </a>
+      </div>
+
+      <!-- 首页右边：可旋转的地球 -->
+      <div class="globe-area">
+        <div class="globe-caption">
+          <span class="small-star" aria-hidden="true">✶</span>
+          <span>
+            Every place has a story.<br>
+            Find one that stays with you.
+          </span>
+        </div>
+
+        <canvas
+          id="globe"
+          width="600"
+          height="560"
+          tabindex="0"
+          aria-label="City globe. Drag or use the arrow keys to rotate."
+        >
+          Choose a city from the bookshelves below.
+        </canvas>
+
+        <div class="globe-controls">
+          <button
+            type="button"
+            class="round-button"
+            data-action="rotate-left"
+            aria-label="Rotate globe left"
+          >↶</button>
+
+          <span>Drag to explore</span>
+
+          <button
+            type="button"
+            class="round-button"
+            data-action="rotate-right"
+            aria-label="Rotate globe right"
+          >↷</button>
+
+          <button
+            type="button"
+            class="text-button"
+            data-action="reset-globe"
+          >Reset view</button>
+        </div>
+
+        <a class="globe-country" href="#/new-york">
+          <span class="country-dot" aria-hidden="true"></span>
+          Explore New York
+        </a>
+      </div>
+    </section>
+
+    <!-- 首页下方：横向滚动城市列表 -->
+    <section class="home-city-strip" aria-labelledby="city-strip-title">
+      <div class="city-strip-intro">
+        <div>
+          <span class="eyebrow">On the atlas</span>
+          <h2 class="city-strip-heading" id="city-strip-title">
+            Begin somewhere.
+          </h2>
+          <p class="city-strip-hint">Swipe or use the arrows</p>
+        </div>
+
+        <div class="city-strip-controls">
+          <button
+            type="button"
+            data-city-step="-1"
+            aria-controls="home-city-track"
+            aria-label="Scroll cities left"
+          >←</button>
+
+          <button
+            type="button"
+            data-city-step="1"
+            aria-controls="home-city-track"
+            aria-label="Scroll cities right"
+          >→</button>
+        </div>
+      </div>
+
+      <div class="city-strip-track" id="home-city-track">
+        <a class="city-strip-card" href="#/new-york">
+          <span class="eyebrow">United States</span>
+          <strong>New York</strong>
+          <small>8 zines to discover</small>
+        </a>
+
+        <a class="city-strip-card" href="#/istanbul">
+          <span class="eyebrow">Turkey</span>
+          <strong>Istanbul</strong>
+          <small>6 zines to discover</small>
+        </a>
+
+        <a class="city-strip-card" href="#/paris">
+          <span class="eyebrow">France</span>
+          <strong>Paris</strong>
+          <small>Open the bookshelf</small>
+        </a>
+
+        <a class="city-strip-card" href="#/tokyo">
+          <span class="eyebrow">Japan</span>
+          <strong>Tokyo</strong>
+          <small>4 zines to discover</small>
+         </a>  
+
+        <a class="city-strip-card" href="#/mexico-city">
+        <span>Mexico</span>
+        <strong>Mexico City</strong>
+        <small>4 zines to discover</small>
+        </a>
+
+        <a class="city-strip-card" href="#/morocco">
+          <span class="eyebrow">Morocco</span>
+          <strong>Morocco</strong>
+          <small>3 zines to discover</small>
+        </a>
+        
+
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <span>A little reading. A different way of seeing.</span>
+    <span>Made by Manlin Zhang <span aria-hidden="true">✶</span></span>
+  </footer>
+
+  <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <noscript>
+    <p>Please enable JavaScript to explore the globe and read the zines.</p>
+  </noscript>
+
+  <audio id="background-music" src="sounds/background.mp3" loop preload="metadata"></audio>
+  <button
+    type="button"
+    class="music-toggle"
+    id="music-toggle"
+    aria-label="Turn background music on"
+    aria-pressed="false"
+  >
+    <span aria-hidden="true">♪</span>
+    <span class="music-label">Music off</span>
+  </button>
+
+  <script>
+    const backgroundMusic = document.getElementById("background-music");
+    const musicToggle = document.getElementById("music-toggle");
+    const musicLabel = musicToggle?.querySelector(".music-label");
+    const musicPreferenceKey = "atlas-background-music";
+
+    function setMusicPlaying(isPlaying) {
+      if (!backgroundMusic || !musicToggle || !musicLabel) return;
+      musicToggle.setAttribute("aria-pressed", String(isPlaying));
+      musicToggle.setAttribute(
+        "aria-label",
+        isPlaying ? "Turn background music off" : "Turn background music on"
+      );
+      musicLabel.textContent = isPlaying ? "Music on" : "Music off";
+      localStorage.setItem(musicPreferenceKey, isPlaying ? "on" : "off");
+
+      if (isPlaying) {
+        backgroundMusic.volume = 0.35;
+        backgroundMusic.play().catch(() => {
+          setMusicPlaying(false);
+        });
+      } else {
+        backgroundMusic.pause();
+      }
+    }
+
+    musicToggle?.addEventListener("click", () => {
+      setMusicPlaying(musicToggle.getAttribute("aria-pressed") !== "true");
+    });
+
+    if (localStorage.getItem(musicPreferenceKey) === "on") {
+      setMusicPlaying(true);
+    }
+
+
+    // 按钮一次移动一张卡。从书架返回首页后也能继续使用。
+    document.addEventListener("click", function (event) {
+      const arrow = event.target.closest("[data-city-step]");
+
+      if (arrow) {
+        const track = document.getElementById("home-city-track");
+        const card = track?.querySelector(".city-strip-card");
+        if (!card) return;
+
+        const direction = Number(arrow.dataset.cityStep);
+        const cardWidth = card.getBoundingClientRect().width;
+        const reduceMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches;
+
+        track.scrollBy({
+          left: direction * cardWidth,
+          behavior: reduceMotion ? "auto" : "smooth"
+        });
+
+        return;
+      }
+
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,952 @@
+// The Atlas of Encounter
+// 城市内容来自 newyork.js、istanbul.js、paris.js。
+// 在 index.html 里，main.js 要放在这些城市文件后面。
+
+(() => {
+  "use strict";
+
+  const main = document.querySelector("#main");
+  if (!main) return;
+
+  const homeHTML = main.innerHTML;
+  const storageKey = "atlas-of-encounter-v1";
+
+  const cities = {
+    "new-york": {
+      name: "New York",
+      country: "United States",
+      coordinates: [-74.006, 40.7128]
+    },
+    istanbul: {
+      name: "Istanbul",
+      country: "Turkey",
+      coordinates: [28.9784, 41.0082]
+    },
+    paris: {
+      name: "Paris",
+      country: "France",
+      coordinates: [2.3522, 48.8566]
+    },
+    tokyo: {
+      name: "Tokyo",
+      country: "Japan",
+      coordinates: [139.6917, 35.6895]
+    },
+    "mexico-city": {
+      name: "Mexico City",
+      country: "Mexico",
+      coordinates: [-99.1332, 19.4326]
+    },
+    morocco: {
+      name: "Morocco",
+      country: "Morocco",
+      coordinates: [-7.9811, 31.6295]
+    },
+  };
+
+  const places = Object.keys(cities).flatMap(cityId => {
+    const books = window.ATLAS_CITIES?.[cityId]?.places || [];
+    return books.map(place => ({ ...place, cityId }));
+  });
+
+  const byId = new Map(places.map(place => [place.id, place]));
+
+  let state = readState();
+  let currentCity = "";
+  let category = "All";
+  let search = "";
+  let previewId = "";
+  let atlasFilter = "all";
+  let worldPromise;
+  let globe;
+  let personalMap;
+  let toastTimer;
+
+  // 1. 通用工具和收藏
+
+  function html(value) {
+    const characters = {
+      "&": "&amp;", "<": "&lt;", ">": "&gt;",
+      '"': "&quot;", "'": "&#39;"
+    };
+    return String(value ?? "").replace(/[&<>"']/g, c => characters[c]);
+  }
+
+  function readState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (saved?.version === 1 && saved.places &&
+          typeof saved.places === "object") {
+        return saved;
+      }
+    } catch {
+      // 第一次打开网站或无法读取时，使用空收藏。
+    }
+    return { version: 1, places: {} };
+  }
+
+  function entry(id) {
+    return state.places[id] || { status: null, note: "" };
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+      return true;
+    } catch {
+      notify("Your browser could not save this. Download your atlas before leaving.");
+      return false;
+    }
+  }
+
+  function notify(message) {
+    const toast = document.querySelector("#toast");
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add("visible");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("visible"), 2800);
+  }
+
+  function updateNav() {
+    const page = location.hash.slice(2);
+    const active = ["atlas", "about"].includes(page) ? page : "explore";
+
+    document.querySelectorAll("[data-nav]").forEach(link => {
+      if (link.dataset.nav === active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+
+    const badge = document.querySelector("#saved-count");
+    if (badge) {
+      const count = places.filter(place => entry(place.id).status).length;
+      badge.textContent = count;
+      badge.hidden = count === 0;
+    }
+  }
+
+  // 2. 封面、照片和插画
+
+  function illustration(kind) {
+    const shapes = {
+      cabinet: `
+        <rect x="36" y="18" width="108" height="94" fill="#e8d9af"
+          stroke="#294b5c" stroke-width="5"/>
+        <path d="M90 18v94M36 65h108" stroke="#294b5c" stroke-width="4"/>
+        <path d="M48 32h25v14q0 13-13 13T48 46z" fill="#a74e37"/>
+        <rect x="103" y="29" width="25" height="27" fill="#81939b"/>
+        <circle cx="62" cy="83" r="7" fill="none" stroke="#ad8a45" stroke-width="4"/>
+        <path d="M62 90v13h7" fill="none" stroke="#ad8a45" stroke-width="4"/>
+        <circle cx="117" cy="88" r="14" fill="#fff9ec" stroke="#a74e37" stroke-width="3"/>
+        <path d="M117 78v11l6 4" fill="none" stroke="#294b5c" stroke-width="2"/>`,
+      hotel: `
+        <path d="M35 45l55-31 55 31z" fill="#294b5c"/>
+        <path d="M43 45h94v64H43z" fill="#b36d53"/>
+        ${[54, 76, 98, 120].map(x =>
+          `<path d="M${x} 54v10m0 8v10" stroke="#f6ebcf" stroke-width="8"/>`
+        ).join("")}
+        <path d="M80 110V96a10 10 0 0 1 20 0v14" fill="#294b5c"/>`,
+      dome: `
+        <circle cx="130" cy="24" r="13" fill="#a74e37"/>
+        <path d="M52 67a38 38 0 0 1 76 0z" fill="#294b5c"/>
+        <path d="M48 70h84v39H48z" fill="#b36d53"/>
+        <path d="M34 47v62m112-62v62" stroke="#294b5c" stroke-width="5"/>
+        <path d="M29 47l5-14 5 14m102 0 5-14 5 14" fill="#294b5c"/>
+        <path d="M79 110V97a11 11 0 0 1 22 0v13" fill="#294b5c"/>`,
+      modern: `
+        <rect x="35" y="18" width="110" height="86" fill="#f6eedb"
+          stroke="#294b5c" stroke-width="5"/>
+        <path d="M48 89l28-52 30 52z" fill="#81939b"/>
+        <rect x="88" y="48" width="30" height="37" fill="#a74e37"/>
+        <circle cx="124" cy="39" r="12" fill="#d9bb78"/>`,
+      arches: `
+        <path d="M34 108V56q6-26 56-45 50 19 56 45v52z" fill="#294b5c"/>
+        <path d="M49 108V62q4-20 41-35 37 15 41 35v46z" fill="#b36d53"/>
+        <path d="M66 108V69q2-14 24-25 22 11 24 25v39z" fill="#e5d9b9"/>`,
+      ferry: `
+        <circle cx="129" cy="29" r="15" fill="#a74e37"/>
+        <path d="M0 83h180v37H0z" fill="#81939b"/>
+        <path d="M31 74h118l-18 25H49z" fill="#294b5c"/>
+        <path d="M54 56h70v18H54z" fill="#fff7e6"/>
+        <path d="M67 46h44v10H67z" fill="#a74e37"/>`
+    };
+    return `<svg class="art" viewBox="0 0 180 120" aria-hidden="true">
+      ${shapes[kind] || shapes.modern}
+    </svg>`;
+  }
+
+  function picture(place) {
+    if (!place.image) return illustration(place.art);
+    return `<img src="${html(place.image)}" alt="${html(place.title)}"
+      data-photo="${html(place.id)}">`;
+  }
+
+  // 图片文件名写错时，仍然能继续读这本 zine。
+  main.addEventListener("error", event => {
+    const img = event.target;
+    if (!(img instanceof HTMLImageElement) || !img.dataset.photo) return;
+    if (img.closest(".visit-art")) {
+      img.remove();
+      img.parentElement?.classList.add("visit-art-empty");
+      return;
+    }
+    img.outerHTML = illustration(byId.get(img.dataset.photo)?.art);
+  }, true);
+
+  function cover(place) {
+    const coverVisual = place.image
+      ? `<div class="cover-photo-collage">
+          <img src="${html(place.image)}" alt="${html(place.title)}"
+            data-photo="${html(place.id)}">
+        </div>`
+      : `<div class="cover-index-mark" aria-hidden="true">
+          <span>${html(place.category.slice(0, 1).toUpperCase())}</span>
+          <small>${html(place.area)}</small>
+        </div>`;
+
+    return `
+      <div
+        class="book-cover"
+        style="
+          --book: ${html(place.color)};
+          --book-ink: ${html(place.ink)};
+        "
+      >
+        <span class="cover-imprint">THE ATLAS OF ENCOUNTER</span>
+
+        <h3>${html(place.title)}</h3>
+
+        ${coverVisual}
+
+        <div class="cover-bottom">
+          <span>${html(cities[place.cityId].name)}</span>
+          <span>${html(place.category)}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function readLink(place, spread = 0) {
+    return `#/read/${encodeURIComponent(place.id)}/${spread}`;
+  }
+
+  // 3. 首页地球
+
+  function getWorld() {
+    if (!worldPromise) {
+      worldPromise = fetch(
+        "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json"
+      ).then(response => {
+        if (!response.ok) throw new Error("Map data unavailable");
+        return response.json();
+      }).catch(error => {
+        worldPromise = null;
+        throw error;
+      });
+    }
+    return worldPromise;
+  }
+
+  async function mountGlobe() {
+    const canvas = document.querySelector("#globe");
+    if (!canvas) return;
+
+    try {
+      if (!window.d3 || !window.topojson) throw new Error("Map tools unavailable");
+      const world = await getWorld();
+      if (!canvas.isConnected) return;
+
+      const d3 = window.d3;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Canvas unavailable");
+
+      const land = topojson.feature(world, world.objects.land);
+      const borders = topojson.mesh(
+        world, world.objects.countries, (a, b) => a !== b
+      );
+      const projection = d3.geoOrthographic().clipAngle(90);
+      const path = d3.geoPath(projection, context);
+      const grid = d3.geoGraticule10();
+
+      // 初始视角朝向北大西洋，纽约和欧洲都容易找到。
+      const startingRotation = [35, -33, 0];
+      let rotation = [...startingRotation];
+      let width, height, radius;
+      let markers = [];
+      let drag = null;
+      let autoRotate = true;
+      let autoRotateFrame = 0;
+      let previousFrameTime = 0;
+
+      function draw() {
+        if (!width || !height) return;
+        const c = context;
+        c.clearRect(0, 0, width, height);
+        projection.rotate(rotation);
+
+        c.beginPath();
+        path({ type: "Sphere" });
+        c.fillStyle = "#294b60";
+        c.fill();
+
+        c.beginPath();
+        path(grid);
+        c.strokeStyle = "rgba(255,255,255,.13)";
+        c.lineWidth = 0.7;
+        c.stroke();
+
+        c.beginPath();
+        path(land);
+        c.fillStyle = "#fff";
+        c.fill();
+
+        c.beginPath();
+        path(borders);
+        c.strokeStyle = "#d5dcdf";
+        c.lineWidth = 0.6;
+        c.stroke();
+
+        markers = [];
+        const front = [-rotation[0], -rotation[1]];
+        for (const [id, city] of Object.entries(cities)) {
+          if (d3.geoDistance(city.coordinates, front) > Math.PI / 2 - 0.05) continue;
+
+          const [x, y] = projection(city.coordinates);
+          const label = city.name.toUpperCase();
+          c.font = "12px Arial";
+          const w = c.measureText(label).width + 14;
+          const left = Math.max(2, Math.min(x + 10, width - w - 2));
+          let top = Math.max(2, y - 32);
+
+          // 让靠得近的城市名称错开。
+          if (markers.some(m =>
+            left < m.left + m.w && left + w > m.left &&
+            top < m.top + 22 && top + 22 > m.top
+          )) top = Math.min(height - 24, y + 10);
+
+          c.beginPath();
+          c.arc(x, y, 7, 0, Math.PI * 2);
+          c.fillStyle = "#a74e37";
+          c.fill();
+          c.strokeStyle = "#fff";
+          c.lineWidth = 3;
+          c.stroke();
+
+          c.fillStyle = "#294b60";
+          c.fillRect(left, top, w, 22);
+          c.fillStyle = "#fff";
+          c.textBaseline = "middle";
+          c.fillText(label, left + 7, top + 11);
+
+          markers.push({ id, x, y, left, top, w });
+        }
+      }
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        width = rect.width;
+        height = rect.height;
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        radius = Math.min(width * 0.45, height * 0.46);
+        projection.translate([width / 2, height / 2]).scale(radius);
+        draw();
+      }
+
+    function select(id) {
+
+      location.hash = "/" + id;
+    }
+
+      function rotate(dx, dy = 0) {
+        autoRotate = false;
+        rotation[0] += dx;
+        rotation[1] = Math.max(-75, Math.min(75, rotation[1] + dy));
+        draw();
+      }
+
+      canvas.addEventListener("pointerdown", event => {
+        autoRotate = false;
+        if (event.button !== 0 || drag) return;
+        drag = {
+          id: event.pointerId, x: event.clientX, y: event.clientY,
+          start: [...rotation], moved: false
+        };
+        canvas.setPointerCapture(event.pointerId);
+      });
+
+      canvas.addEventListener("pointermove", event => {
+        if (!drag || drag.id !== event.pointerId) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (Math.hypot(dx, dy) > 4) drag.moved = true;
+        if (!drag.moved) return;
+        rotation = [
+          drag.start[0] + dx * 0.32,
+          Math.max(-75, Math.min(75, drag.start[1] - dy * 0.32)),
+          0
+        ];
+        draw();
+      });
+
+      canvas.addEventListener("pointerup", event => {
+        if (!drag || drag.id !== event.pointerId) return;
+        const moved = drag.moved;
+        drag = null;
+        if (moved) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+        const hit = markers.find(m =>
+          Math.hypot(x - m.x, y - m.y) < 13 ||
+          (x >= m.left && x <= m.left + m.w && y >= m.top && y <= m.top + 22)
+        );
+        if (hit) select(hit.id);
+      });
+
+      canvas.addEventListener("pointercancel", () => { drag = null; });
+      canvas.addEventListener("keydown", event => {
+        autoRotate = false;
+        const turns = {
+          ArrowLeft: [-12, 0], ArrowRight: [12, 0],
+          ArrowUp: [0, 12], ArrowDown: [0, -12]
+        };
+        if (turns[event.key]) {
+          event.preventDefault();
+          rotate(...turns[event.key]);
+        } else if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          const nearest = [...markers].sort((a, b) =>
+            Math.hypot(a.x - width / 2, a.y - height / 2) -
+            Math.hypot(b.x - width / 2, b.y - height / 2)
+          )[0];
+          if (nearest) select(nearest.id);
+        }
+      });
+
+      const observer = new ResizeObserver(resize);
+      observer.observe(canvas);
+      globe = {
+        rotate,
+        reset() { rotation = [...startingRotation]; autoRotate = true; draw(); },
+        destroy() {
+          observer.disconnect();
+          cancelAnimationFrame(autoRotateFrame);
+        }
+      };
+      resize();
+
+      function animate(time) {
+        if (autoRotate && !document.hidden) {
+          if (!previousFrameTime) previousFrameTime = time;
+          const elapsed = Math.min(time - previousFrameTime, 32);
+          if (elapsed >= 16) {
+            rotation[0] += elapsed * 0.002;
+            draw();
+            previousFrameTime = time;
+          }
+        } else {
+          previousFrameTime = time;
+        }
+        autoRotateFrame = requestAnimationFrame(animate);
+      }
+
+      autoRotateFrame = requestAnimationFrame(animate);
+    } catch (error) {
+      if (!canvas.isConnected) return;
+      console.error("Globe:", error);
+      const message = document.createElement("p");
+      message.className = "globe-fallback";
+      message.textContent = "The globe could not load. Choose a city below.";
+      canvas.replaceWith(message);
+    }
+  }
+
+  // 4. 城市书架
+
+  function renderShelf(id) {
+    if (currentCity !== id) {
+      category = "All";
+      search = "";
+      previewId = "";
+    }
+    currentCity = id;
+    const city = cities[id];
+    const books = places.filter(place => place.cityId === id);
+    const categories = ["All", ...new Set(books.map(place => place.category))];
+    document.title = `${city.name} · The Atlas of Encounter`;
+
+    main.innerHTML = `<section class="shelf-page">
+      <a class="back-link" href="#/">← Back to the globe</a>
+      <div class="shelf-heading">
+        <div><p class="eyebrow">${html(city.country)}</p>
+        <h1>${html(city.name)}</h1></div>
+        <p>Pick a spine to open a zine.</p>
+      </div>
+      ${books.length ? `
+        <div class="shelf-toolbar">
+          <div class="filters">${categories.map(name => `
+            <button data-category="${html(name)}"
+              aria-pressed="${name === category}">${html(name)}</button>`).join("")}
+          </div>
+          <input id="zine-search" type="search" aria-label="Search zines"
+            placeholder="Search this shelf…" value="${html(search)}">
+        </div>` : ""}
+      <div id="shelf-body"></div>
+    </section>`;
+    drawShelf();
+  }
+
+  function drawShelf() {
+    const body = document.querySelector("#shelf-body");
+    if (!body) return;
+
+    const cityBooks = places.filter(place => place.cityId === currentCity);
+    const query = search.trim().toLowerCase();
+
+    const books = cityBooks.filter(place => {
+      const matchesCategory =
+        category === "All" || place.category === category;
+
+      const text = [
+        place.title,
+        place.area,
+        place.category,
+        place.reading,
+        place.author
+      ].join(" ").toLowerCase();
+
+      return matchesCategory && text.includes(query);
+    });
+
+    if (books.length === 0) {
+      body.innerHTML = cityBooks.length
+        ? `<div class="empty-search">
+             <p>No matching zines.</p>
+             <button class="text-button" data-action="reset-search">
+               Show all zines
+             </button>
+           </div>`
+        : `<div class="empty-search">
+             <p>This city collection is coming soon.</p>
+           </div>`;
+      return;
+    }
+
+    if (!books.some(book => book.id === previewId)) {
+      previewId = books[0].id;
+    }
+
+    body.innerHTML = `
+      <div class="bookshelf-layout">
+        <div class="shelf-left">
+          <p class="eyebrow shelf-kicker">
+            ${books.length} ${books.length === 1 ? "zine" : "zines"}
+            · Your ${html(cities[currentCity].name)} shelf
+          </p>
+
+          <div class="book-spines">
+            ${books.map(place => `
+              <a
+                class="book-spine"
+                href="${readLink(place)}"
+                data-preview="${html(place.id)}"
+                style="
+                  --book: ${html(place.color)};
+                  --book-ink: ${html(place.ink)};
+                  --height: ${Number(place.height) || 360}px;
+                "
+              >
+                <span class="spine-top" aria-hidden="true">✶</span>
+                <span class="spine-title">${html(place.title)}</span>
+                <span class="spine-bottom">
+                  ${html(cities[currentCity].name.toUpperCase())}
+                </span>
+              </a>
+            `).join("")}
+          </div>
+
+          <div class="shelf-base"></div>
+          <p class="shelf-hint">A whole city, one story at a time.</p>
+        </div>
+
+        <aside id="book-preview" class="book-preview"></aside>
+      </div>
+    `;
+
+    showPreview(previewId);
+  }
+
+
+  function showPreview(id) {
+    const place = byId.get(id);
+    const panel = document.querySelector("#book-preview");
+    if (!place || !panel) return;
+    previewId = id;
+    panel.innerHTML = `
+      <a class="cover-link" href="${readLink(place)}">${cover(place)}</a>
+      <p class="eyebrow">${html(place.category)} · ${html(place.area)}</p>
+      <a class="text-link" href="${readLink(place)}">Read this zine</a>`;
+    main.querySelectorAll("[data-preview]").forEach(book => {
+      book.classList.toggle("selected", book.dataset.preview === id);
+    });
+  }
+
+  for (const type of ["pointerover", "focusin"]) {
+    main.addEventListener(type, event => {
+      const book = event.target.closest("[data-preview]");
+      if (book && previewId !== book.dataset.preview) showPreview(book.dataset.preview);
+    });
+  }
+
+  // 5. 阅读页：每本四页，两次跨页
+
+  function saveButtons(place) {
+    const status = entry(place.id).status;
+    return `<div class="save-actions" data-save-group="${html(place.id)}">
+      <button data-save="want" data-id="${html(place.id)}"
+        aria-pressed="${status === "want"}">♡ Want to Visit</button>
+      <button data-save="visited" data-id="${html(place.id)}"
+        aria-pressed="${status === "visited"}">✓ Visited</button>
+    </div>`;
+  }
+
+  function bookPage(kind, left, right, content, foot, number) {
+    return `<article class="book-page ${kind}">
+      <div class="page-running"><span>${html(left)}</span><span>${html(right)}</span></div>
+      <div class="page-content">${content}</div>
+      <div class="page-number"><span>${html(foot)}</span><span>${number}</span></div>
+    </article>`;
+  }
+
+  function renderReader(id, spread) {
+    const p = byId.get(id);
+    if (!p) return missing();
+    const city = cities[p.cityId].name;
+    const second = spread === "1";
+    const cityBooks = places.filter(place => place.cityId === p.cityId);
+    const currentIndex = cityBooks.findIndex(place => place.id === id);
+    const nextPlace = cityBooks[(currentIndex + 1) % cityBooks.length];
+    document.title = `${p.title} · The Atlas of Encounter`;
+
+    const firstPair = () =>
+      bookPage("title-page", "The Atlas of Encounter", city, `
+        <p class="eyebrow">${html(p.category)} · ${html(p.area)}</p>
+        <h1>${html(p.title)}</h1>
+        <div class="zine-illustration">${picture(p)}</div>`,
+        "A place to begin", "01") +
+      bookPage("story-page", "A story behind the place", p.category, `
+        <h2>${html(p.deck)}</h2>
+        ${(p.paragraphs || []).map(text => `<p>${html(text)}</p>`).join("")}
+        ${p.reading ? `
+          <aside class="reading-card">
+            <span class="eyebrow">Read a little before you go</span>
+            ${(p.sources || []).length
+              ? `<a target="_blank" rel="noopener noreferrer"
+                  class="reading-link"
+                  href="${html(p.sources[0][1])}">
+                  <strong>${html(p.reading)}</strong>
+                </a>`
+              : `<strong>${html(p.reading)}</strong>`}
+            <span>${html(p.author)}</span>
+          </aside>` : ""}
+        ${saveButtons(p)}
+        <a class="text-link keep-reading" href="${readLink(p, 1)}">Keep exploring</a>`,
+        p.area, "02");
+
+    const secondPair = () =>
+      bookPage("visit-page", "The Atlas of Encounter", city, `
+        <p class="eyebrow">Visiting notes</p><h2>${html(p.takeaway)}</h2>
+        <div class="visit-art">${p.visitImage || p.image
+          ? `<img src="${html(p.visitImage || p.image)}"
+              alt="${html(p.title)}" data-photo="${html(p.id)}">`
+          : ""}</div>
+        <p>${html(p.visit)}</p>
+        <a class="text-link" target="_blank" rel="noopener noreferrer"
+          href="https://www.openstreetmap.org/?mlat=${Number(p.lat)}&amp;mlon=${Number(p.lng)}#map=17/${Number(p.lat)}/${Number(p.lng)}">
+          Find this place on the map</a>`, p.area, "03") +
+      bookPage("notes-page", "My Atlas", "Your page", `
+        <h2>${html(p.question)}</h2>
+        <label class="eyebrow" for="personal-note">A note to yourself</label>
+        <textarea id="personal-note" data-note-id="${html(id)}" maxlength="3000"
+          placeholder="Something you want to remember…">${html(entry(id).note)}</textarea>
+        <p class="note-feedback" aria-live="polite">Your notes stay in this browser.</p>
+        ${saveButtons(p)}
+        <div class="source-links"><span class="eyebrow">Sources</span>
+          ${(p.sources || []).map(([label, url]) => `
+            <a target="_blank" rel="noopener noreferrer"
+              href="${html(url)}">${html(label)}</a>`).join("")}
+        </div>`, "Personal notes", "04");
+
+    main.innerHTML = `<section class="reader-page">
+      <div class="reader-top">
+        <a class="back-link" href="#/${p.cityId}">Back to the bookshelf</a>
+        <span>${html(city)} / ${html(p.title)}</span>
+      </div>
+      <div class="open-book">${second ? secondPair() : firstPair()}</div>
+      <nav class="page-controls" aria-label="Zine navigation">
+        <a class="page-jump" href="#/${p.cityId}">← Back to bookshelf</a>
+        <div class="page-control-center">
+          <button data-turn="0" data-id="${html(id)}" ${second ? "" : "disabled"}>Previous</button>
+          <span>Pages ${second ? "3–4" : "1–2"} of 4</span>
+          <button data-turn="1" data-id="${html(id)}" ${second ? "disabled" : ""}>Next page</button>
+        </div>
+        ${nextPlace
+          ? `<a class="page-jump" href="${readLink(nextPlace)}">Next zine: ${html(nextPlace.title)} →</a>`
+          : ""}
+      </nav>
+    </section>`;
+  }
+
+  // 6. My Atlas 和个人地图
+
+  function clearMap() {
+    if (personalMap) personalMap.remove();
+    personalMap = null;
+  }
+
+  function drawMap(shown) {
+    const element = document.querySelector("#atlas-map");
+    if (!element) return;
+    if (!window.L) {
+      element.textContent = "Connect to the internet to load the map.";
+      return;
+    }
+
+    personalMap = L.map(element, { scrollWheelZoom: false });
+    const points = [];
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(personalMap);
+
+    for (const p of shown) {
+      if (!Number.isFinite(p.lat) || !Number.isFinite(p.lng)) continue;
+      const point = [p.lat, p.lng];
+      points.push(point);
+      const status = entry(p.id).status;
+      const icon = L.divIcon({
+        className: "marker-shell",
+        html: `<span class="map-pin ${status}">${status === "visited" ? "✓" : "♡"}</span>`,
+        iconSize: [30, 30], iconAnchor: [15, 15]
+      });
+      L.marker(point, { icon, title: p.title }).addTo(personalMap)
+        .bindPopup(`<strong>${html(p.title)}</strong><br>
+          <a href="${readLink(p)}">Read this zine</a>`);
+    }
+    if (points.length) personalMap.fitBounds(points, { padding: [32, 32], maxZoom: 15 });
+    else personalMap.setView([30, 0], 2);
+  }
+
+  function renderAtlas() {
+    clearMap();
+    const saved = places.filter(p => entry(p.id).status);
+    const shown = saved.filter(p =>
+      atlasFilter === "all" || entry(p.id).status === atlasFilter
+    );
+    const hasData = places.some(p => entry(p.id).status || entry(p.id).note);
+
+    main.innerHTML = `<section class="atlas-page">
+      <div class="atlas-heading"><div>
+        <p class="eyebrow">Your collection</p><h1>My Atlas</h1>
+      </div><button class="outline-button" data-action="export"
+        ${hasData ? "" : "disabled"}>Download my atlas</button></div>
+      <div class="filters">${[
+        ["all", "All places"], ["want", "Want to Visit"], ["visited", "Visited"]
+      ].map(([key, label]) => `<button data-filter="${key}"
+        aria-pressed="${key === atlasFilter}">${label}
+        (${saved.filter(p => key === "all" || entry(p.id).status === key).length})</button>`
+      ).join("")}</div>
+      ${shown.length ? `<div class="atlas-layout"><div>${shown.map(p => {
+        const item = entry(p.id);
+        return `<article class="saved-place">
+          <a class="saved-cover" href="${readLink(p)}" aria-label="Read ${html(p.title)}">
+            <span class="saved-name-mark"
+              style="--book: ${html(p.color)}; --book-ink: ${html(p.ink)}">
+              <span class="saved-name-rule"></span>
+              <strong>${html(p.title)}</strong>
+            </span>
+          </a>
+          <div><p class="eyebrow">${html(cities[p.cityId].name)}</p>
+          <h2><a href="${readLink(p)}">${html(p.title)}</a></h2>
+          <p>${item.status === "want" ? "♡ Want to Visit" : "✓ Visited"}</p>
+          ${item.note ? `<p class="note-excerpt">${html(item.note)}</p>` : ""}
+          <div class="saved-controls">
+            <button class="text-button" data-id="${html(p.id)}"
+              data-save="${item.status === "want" ? "visited" : "want"}">
+              ${item.status === "want" ? "Mark visited" : "Move to wishlist"}</button>
+            <button class="text-button" data-remove="${html(p.id)}">Remove</button>
+          </div></div>
+        </article>`;
+      }).join("")}</div>
+      <div id="atlas-map" aria-label="Map of saved places"></div></div>` :
+      `<div class="empty-state"><h2>No places here yet.</h2>
+        <p>${saved.length ? "Try another filter." : "Open a zine and save a place."}</p>
+        <a class="text-link" href="#/new-york">Explore New York</a></div>`}
+      <p class="secondary">Your places and notes are saved in this browser.</p>
+    </section>`;
+    if (shown.length) drawMap(shown);
+  }
+
+  function changeStatus(id, next) {
+    const place = byId.get(id);
+    if (!place) return;
+    const old = entry(id);
+    const status = old.status === next ? null : next;
+    state.places[id] = { ...old, status };
+    const saved = persist();
+    if (location.hash === "#/atlas") renderAtlas();
+    else main.querySelectorAll("[data-save-group]").forEach(group => {
+      if (group.dataset.saveGroup === id) group.outerHTML = saveButtons(place);
+    });
+    updateNav();
+    if (saved) notify(status === "visited" ? "Marked as visited." :
+      status === "want" ? "Saved to Want to Visit." : "Removed from saved places.");
+  }
+
+  function exportAtlas() {
+    const data = {
+      title: "The Atlas of Encounter",
+      exportedAt: new Date().toISOString(),
+      places: places.filter(p => entry(p.id).status || entry(p.id).note)
+        .map(p => ({
+          id: p.id, title: p.title, city: cities[p.cityId].name,
+          ...entry(p.id), coordinates: { latitude: p.lat, longitude: p.lng }
+        }))
+    };
+    const url = URL.createObjectURL(new Blob(
+      [JSON.stringify(data, null, 2)], { type: "application/json" }
+    ));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "my-atlas-of-encounter.json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  // 7. 页面切换和按钮
+
+  function missing() {
+    main.innerHTML = `<section class="empty-state"><h1>Page not found</h1>
+      <a class="text-link" href="#/">Back to the globe</a></section>`;
+  }
+
+  function render() {
+    globe?.destroy();
+    globe = null;
+    clearMap();
+    document.querySelectorAll("dialog[open]").forEach(d => d.close());
+    document.title = "The Atlas of Encounter";
+    const [page, id, spread] = location.hash.slice(1).split("/").filter(Boolean);
+
+    if (!page) {
+      main.innerHTML = homeHTML;
+      // 首页卡片数量跟随城市文件自动更新。
+      main.querySelectorAll("a.city-strip-card").forEach(card => {
+        const cityId = card.hash.slice(2);
+        const count = places.filter(p => p.cityId === cityId).length;
+        const label = card.querySelector("small");
+        if (label) label.textContent = count
+          ? `${count} ${count === 1 ? "zine" : "zines"} to discover`
+          : "A future chapter";
+      });
+      mountGlobe();
+    } else if (Object.hasOwn(cities, page)) {
+      renderShelf(page);
+    } else if (page === "read") {
+      renderReader(id, spread);
+    } else if (page === "atlas") {
+      renderAtlas();
+    } else if (page === "about") {
+      main.innerHTML = `<section class="about-page">
+        <p class="eyebrow">About the project</p><h1>The Atlas of Encounter</h1>
+        <p>I often want to read something about a city before I visit.
+        This atlas is my way of keeping those books, places, and pictures together.</p>
+        <p>Choose a city on the globe, open its bookshelf, and pick a zine.
+        You can mark a place you want to visit or add a note after you go.</p>
+        <h2>References</h2><p>Mark O’Travel inspired the personal map.
+        Issuu inspired the way the zines open into facing pages.</p>
+        <h2>Credits</h2><p>Globe: D3, TopoJSON, and World Atlas / Natural Earth.
+        Personal map: Leaflet and OpenStreetMap contributors.</p>
+        <p>Made by Manlin Zhang.</p><a class="text-link" href="#/">Back to the globe</a>
+      </section>`;
+    } else missing();
+    updateNav();
+  }
+
+  document.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button || button.disabled) return;
+    const data = button.dataset;
+
+    if (data.category) {
+      category = data.category;
+      renderShelf(currentCity);
+    } else if (data.filter) {
+      atlasFilter = data.filter;
+      renderAtlas();
+    } else if (data.save) changeStatus(data.id, data.save);
+    else if (data.remove) changeStatus(data.remove, null);
+    else if (data.turn !== undefined) location.hash = `/read/${data.id}/${data.turn}`;
+    else if (data.action === "rotate-left") globe?.rotate(-18);
+    else if (data.action === "rotate-right") globe?.rotate(18);
+    else if (data.action === "reset-globe") globe?.reset();
+    else if (data.action === "export") exportAtlas();
+    else if (data.action === "reset-search") {
+      search = "";
+      category = "All";
+      renderShelf(currentCity);
+      document.querySelector("#zine-search")?.focus();
+    }
+  });
+
+  main.addEventListener("input", event => {
+    if (event.target.id === "zine-search") {
+      search = event.target.value;
+      drawShelf();
+    }
+    if (event.target.id === "personal-note") {
+      const id = event.target.dataset.noteId;
+      state.places[id] = { ...entry(id), note: event.target.value.slice(0, 3000) };
+      document.querySelector(".note-feedback").textContent = persist()
+        ? "Saved in this browser." : "Could not save in this browser.";
+    }
+  });
+
+
+  document.querySelector(".skip-link")?.addEventListener("click", event => {
+    event.preventDefault();
+    main.focus();
+  });
+
+  document.addEventListener("keydown", event => {
+    if (event.target.matches("input, textarea, select") ||
+        event.target.isContentEditable || document.querySelector("dialog[open]")) return;
+    const match = location.hash.match(/^#\/read\/([^/]+)\/[01]$/);
+    const place = match && byId.get(match[1]);
+    if (!place) return;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      location.hash = readLink(place, event.key === "ArrowRight" ? 1 : 0);
+    }
+    if (event.key === "Escape") location.hash = "/" + place.cityId;
+  });
+
+  window.addEventListener("hashchange", () => {
+    render();
+    main.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  });
+  window.addEventListener("storage", event => {
+    if (event.key === storageKey || event.key === null) {
+      state = readState();
+      render();
+    }
+  });
+
+  render();
+})();

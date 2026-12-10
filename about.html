@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta
+    name="description"
+    content="A note from Manlin, the maker of The Atlas of Encounter."
+  >
+  <title>About · The Atlas of Encounter</title>
+
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    .letter-page {
+      width: min(1120px, 88%);
+      margin: 65px auto 80px;
+      color: var(--ink, #283d47);
+    }
+
+    .letter-page h1 {
+      margin: 12px 0 36px;
+      font: 400 clamp(42px, 6vw, 80px)/1.08 var(--serif, Georgia, serif);
+      letter-spacing: -0.04em;
+    }
+
+    .letter-page h1 em {
+      color: var(--rust, #a74e37);
+      font-weight: 400;
+    }
+
+    .letter-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: clamp(32px, 6vw, 80px);
+      align-items: start;
+    }
+
+    .postcard {
+      padding: 12px;
+      background: #fffef8;
+      border: 1px solid var(--line, #d8d9cf);
+      box-shadow: 3px 5px 0 #283d4710;
+    }
+
+    .postcard img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .postcard-caption {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 2px 2px;
+      color: var(--muted, #647077);
+      font-size: 12px;
+    }
+
+    .postcard-back {
+      padding: clamp(18px, 3vw, 34px);
+    }
+
+    .postcard-back h2 {
+      margin: 22px 0 14px;
+      font: 400 27px/1.2 var(--serif, Georgia, serif);
+    }
+
+    .postcard-back p {
+      margin: 0 0 20px;
+      line-height: 1.65;
+    }
+
+    .postcard-back a,
+    .letter-turn {
+      color: var(--rust, #a74e37);
+      border: 0;
+      border-bottom: 1px solid currentColor;
+      background: transparent;
+      padding: 0 0 3px;
+      font: inherit;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .letter-turn {
+      margin-top: 16px;
+      font-size: 14px;
+    }
+
+    .letter-copy {
+      max-width: 44ch;
+      font: 400 clamp(18px, 1.6vw, 23px)/1.55 var(--serif, Georgia, serif);
+    }
+
+    .letter-copy p {
+      margin: 0 0 18px;
+    }
+
+    .letter-signature {
+      color: var(--rust, #a74e37);
+      font-style: italic;
+    }
+
+    .letter-credits {
+      margin-top: 48px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line, #d8d9cf);
+      color: var(--muted, #647077);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .letter-credits summary {
+      width: fit-content;
+      cursor: pointer;
+      color: var(--ink, #283d47);
+    }
+
+    .letter-credits p {
+      max-width: 72ch;
+      margin: 12px 0 0;
+    }
+
+    .letter-page [hidden] {
+      display: none;
+    }
+
+    @media (max-width: 700px) {
+      .letter-page {
+        width: 90%;
+        margin: 36px auto 50px;
+      }
+
+      .letter-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <a class="skip-link" href="#letter">Skip to content</a>
+
+  <header class="site-header">
+    <a
+      class="brand"
+      href="index.html#/"
+      aria-label="The Atlas of Encounter home"
+    >
+      <span class="brand-star" aria-hidden="true">✶</span>
+      <span>The Atlas<br><i>of Encounter</i></span>
+    </a>
+
+    <nav aria-label="Main navigation">
+      <a href="index.html#/" data-nav="explore">Explore</a>
+      <a href="index.html#/atlas" data-nav="atlas">My Atlas</a>
+      <a href="about.html" data-nav="about" aria-current="page">About</a>
+    </nav>
+  </header>
+
+  <main class="letter-page" id="letter" tabindex="-1">
+    <p class="eyebrow">A journey, one zine at a time</p>
+
+    <h1>Begin in <em>New York.</em><br>Walk the world from there.</h1>
+
+    <div class="letter-layout">
+      <!-- 左边：一张来自旅程的明信片 -->
+      <section aria-label="A postcard from the atlas">
+        <div class="postcard">
+          <div id="postcard-front">
+            <img
+              src="images/new-york/soho.jpg"
+              alt="A street photograph from the SoHo zine"
+            >
+
+            <div class="postcard-caption">
+              <span>SoHo</span>
+              <span>New York, 2026</span>
+            </div>
+          </div>
+
+          <div class="postcard-back" id="postcard-back" hidden>
+            <span class="eyebrow">Coordinates</span>
+
+            <h2>31 small ways to look closer.</h2>
+
+            <p>
+              Six countries are already on the shelf: the United States,
+              Turkey, France, Japan, Mexico, and Morocco. Each city begins
+              with a place and ends with a detail you might carry home.
+            </p>
+
+            <a href="index.html#/new-york">
+              Start in New York →
+            </a>
+          </div>
+        </div>
+
+        <button
+          class="letter-turn"
+          id="turn-postcard"
+          type="button"
+          aria-controls="postcard-back"
+          aria-expanded="false"
+        >
+          Read the back ↻
+        </button>
+      </section>
+
+      <!-- 右边：写给读者的旅程信 -->
+      <article class="letter-copy" aria-label="A letter to the reader">
+        <p>Hi there,</p>
+
+        <p>
+          Start with the window of a New York shop. Turn a page and
+          reach a ferry on the Bosphorus, a museum in Paris, or a quiet
+          street in Tokyo. The world does not need to be crossed in a
+          straight line.
+        </p>
+
+        <p>
+          This atlas now holds <strong>31 zines across six countries</strong>.
+          They come from buildings, photographs, poems, books, meals,
+          and the small acts of noticing that happen between them.
+        </p>
+
+        <p>
+          Save a place, or leave yourself a note.
+        </p>
+
+        <p>
+          More countries are coming soon.
+        </p>
+
+        <p class="letter-signature">Manlin</p>
+      </article>
+    </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <span>A little reading. A different way of seeing.</span>
+    <span>Made by Manlin Zhang ✶</span>
+  </footer>
+
+  <audio id="background-music" src="sounds/background.mp3" loop preload="metadata"></audio>
+  <button
+    type="button"
+    class="music-toggle"
+    id="music-toggle"
+    aria-label="Turn background music on"
+    aria-pressed="false"
+  >
+    <span aria-hidden="true">♪</span>
+    <span class="music-label">Music off</span>
+  </button>
+
+  <script>
+    const backgroundMusic = document.getElementById("background-music");
+    const musicToggle = document.getElementById("music-toggle");
+    const musicLabel = musicToggle?.querySelector(".music-label");
+    const musicPreferenceKey = "atlas-background-music";
+
+    function setMusicPlaying(isPlaying) {
+      if (!backgroundMusic || !musicToggle || !musicLabel) return;
+      musicToggle.setAttribute("aria-pressed", String(isPlaying));
+      musicToggle.setAttribute(
+        "aria-label",
+        isPlaying ? "Turn background music off" : "Turn background music on"
+      );
+      musicLabel.textContent = isPlaying ? "Music on" : "Music off";
+      localStorage.setItem(musicPreferenceKey, isPlaying ? "on" : "off");
+
+      if (isPlaying) {
+        backgroundMusic.volume = 0.35;
+        backgroundMusic.play().catch(() => setMusicPlaying(false));
+      } else {
+        backgroundMusic.pause();
+      }
+    }
+
+    musicToggle?.addEventListener("click", () => {
+      setMusicPlaying(musicToggle.getAttribute("aria-pressed") !== "true");
+    });
+
+    if (localStorage.getItem(musicPreferenceKey) === "on") {
+      setMusicPlaying(true);
+    }
+
+
+    const turnButton = document.querySelector("#turn-postcard");
+    const front = document.querySelector("#postcard-front");
+    const back = document.querySelector("#postcard-back");
+
+    turnButton.addEventListener("click", () => {
+      const showBack = back.hidden;
+
+      front.hidden = showBack;
+      back.hidden = !showBack;
+
+      turnButton.textContent = showBack
+        ? "Back to the photo ↻"
+        : "Read the back ↻";
+
+      turnButton.setAttribute("aria-expanded", String(showBack));
+    });
+  </script>
+</body>
+</html>
