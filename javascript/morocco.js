@@ -15,12 +15,10 @@ window.ATLAS_CITIES.morocco = {
       color: "#b56e50",
       ink: "#fff9ec",
       height: 395,
-      art: "hotel",
 
       lat: 27.1536,
       lng: -13.2033,
 
-      subtitle: "Dinner at Sanmao’s.",
       reading: "Stories of the Sahara",
       author: "Sanmao",
 
@@ -62,12 +60,10 @@ window.ATLAS_CITIES.morocco = {
       color: "#d1bb8e",
       ink: "#293d40",
       height: 375,
-      art: "cabinet",
 
       lat: 31.6320,
       lng: -7.9845,
 
-      subtitle: "The person at the edge of the picture.",
       reading: "The Photography Collection",
       author: "Maison de la Photographie de Marrakech",
 
@@ -107,12 +103,10 @@ window.ATLAS_CITIES.morocco = {
       color: "#395b60",
       ink: "#fff9ec",
       height: 405,
-      art: "modern",
 
       lat: 35.7847,
       lng: -5.8131,
 
-      subtitle: "Meet me at the Rif.",
       reading: "A Cinematic Family Album for Morocco",
       author: "Walker Art Center",
       sources: [

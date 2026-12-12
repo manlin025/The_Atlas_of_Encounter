@@ -21,7 +21,6 @@ window.ATLAS_CITIES.istanbul = {
       color: "#a64c38",
       ink: "#fff9ec",
       height: 360,
-      art: "cabinet",
 
       lat: 41.0256,
       lng: 28.9799,
@@ -71,7 +70,6 @@ window.ATLAS_CITIES.istanbul = {
       color: "#2f4a5c",
       ink: "#fff9ec",
       height: 402,
-      art: "hotel",
 
       lat: 41.0317,
       lng: 28.9753,
@@ -124,7 +122,6 @@ window.ATLAS_CITIES.istanbul = {
       color: "#e0c586",
       ink: "#253d48",
       height: 340,
-      art: "dome",
 
       lat: 41.0086,
       lng: 28.9802,
@@ -173,7 +170,6 @@ window.ATLAS_CITIES.istanbul = {
       color: "#81939b",
       ink: "#152f3d",
       height: 385,
-      art: "modern",
 
       lat: 41.0253,
       lng: 28.9841,
@@ -222,7 +218,6 @@ window.ATLAS_CITIES.istanbul = {
       color: "#747d60",
       ink: "#fff9ec",
       height: 360,
-      art: "arches",
 
       lat: 41.0162,
       lng: 28.9641,
@@ -271,7 +266,6 @@ window.ATLAS_CITIES.istanbul = {
       color: "#d5d5c8",
       ink: "#253d48",
       height: 390,
-      art: "ferry",
 
       lat: 41.0221,
       lng: 28.9754,

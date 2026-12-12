@@ -15,12 +15,9 @@ window.ATLAS_CITIES["mexico-city"] = {
       color: "#a65e4d",
       ink: "#fff9ec",
       height: 375,
-      art: "arches",
 
       lat: 19.44967,
       lng: -99.15685,
-
-      subtitle: "Meet me at the kiosk.",
 
       deck: "This neighborhood's meeting spot once went to New Orleans.",
 
@@ -49,12 +46,10 @@ window.ATLAS_CITIES["mexico-city"] = {
       color: "#d2b362",
       ink: "#293a3d",
       height: 400,
-      art: "modern",
 
       lat: 19.43342,
       lng: -99.16125,
 
-      subtitle: "A sculpture you can walk into.",
       reading: "Manifesto of Emotional Architecture",
       author: "Mathias Goeritz",
 
@@ -94,12 +89,9 @@ window.ATLAS_CITIES["mexico-city"] = {
       color: "#526c73",
       ink: "#fff9ec",
       height: 410,
-      art: "cabinet",
 
       lat: 19.44598,
       lng: -99.15098,
-
-      subtitle: "A whale between the bookshelves.",
 
       deck: "Look up from the books. There's a whale overhead.",
 
@@ -128,12 +120,9 @@ window.ATLAS_CITIES["mexico-city"] = {
       color: "#89927a",
       ink: "#192e27",
       height: 365,
-      art: "hotel",
 
       lat: 19.3496,
       lng: -99.1973,
-
-      subtitle: "Two studios and a little bridge.",
 
       deck: "Imagine crossing a bridge to borrow a paintbrush.",
 

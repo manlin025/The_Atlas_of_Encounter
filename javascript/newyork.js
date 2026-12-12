@@ -15,7 +15,6 @@ window.ATLAS_CITIES["new-york"] = {
       color: "#ad715e",
       ink: "#fff9ec",
       height: 355,
-      art: "hotel",
 
       lat: 40.7245,
       lng: -74.0000,
@@ -55,7 +54,6 @@ window.ATLAS_CITIES["new-york"] = {
       color: "#344f66",
       ink: "#ffffff",
       height: 395,
-      art: "modern",
 
       lat: 40.7614,
       lng: -73.9776,
@@ -99,7 +97,6 @@ window.ATLAS_CITIES["new-york"] = {
       color: "#883f42",
       ink: "#fff8ed",
       height: 410,
-      art: "arches",
 
       lat: 40.7794,
       lng: -73.9632,
@@ -143,7 +140,6 @@ window.ATLAS_CITIES["new-york"] = {
       color: "#93a8b1",
       ink: "#203947",
       height: 365,
-      art: "ferry",
 
       lat: 40.7061,
       lng: -73.9969,
@@ -187,7 +183,6 @@ window.ATLAS_CITIES["new-york"] = {
       color: "#d6b668",
       ink: "#302b35",
       height: 385,
-      art: "hotel",
 
       lat: 40.7581,
       lng: -73.9872,
@@ -231,7 +226,6 @@ window.ATLAS_CITIES["new-york"] = {
       color: "#84958a",
       ink: "#172f2b",
       height: 365,
-      art: "arches",
 
       lat: 40.7835,
       lng: -73.9582,
@@ -268,7 +262,6 @@ window.ATLAS_CITIES["new-york"] = {
       color: "#c5a666",
       ink: "#30271c",
       height: 390,
-      art: "cabinet",
 
       lat: 40.7813,
       lng: -73.9604,
@@ -306,7 +299,6 @@ window.ATLAS_CITIES["new-york"] = {
       color: "#d7d8cf",
       ink: "#263b45",
       height: 405,
-      art: "modern",
 
       lat: 40.7830,
       lng: -73.9590,

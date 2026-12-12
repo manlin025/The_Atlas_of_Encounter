@@ -14,7 +14,6 @@ window.ATLAS_CITIES.paris = {
       color: "#8e4d43",
       ink: "#fff9ec",
       height: 400,
-      art: "modern",
 
       lat: 48.8606,
       lng: 2.3376,
@@ -50,7 +49,6 @@ window.ATLAS_CITIES.paris = {
       color: "#c0a15c",
       ink: "#263b45",
       height: 375,
-      art: "arches",
 
       lat: 48.8599,
       lng: 2.3266,
@@ -87,7 +85,6 @@ window.ATLAS_CITIES.paris = {
       color: "#d7a85b",
       ink: "#263b45",
       height: 390,
-      art: "modern",
 
       lat: 48.8638,
       lng: 2.3224,
@@ -124,7 +121,6 @@ window.ATLAS_CITIES.paris = {
       color: "#71866b",
       ink: "#fff9ec",
       height: 350,
-      art: "arches",
 
       lat: 48.8462,
       lng: 2.3372,
@@ -160,7 +156,6 @@ window.ATLAS_CITIES.paris = {
       color: "#a98d63",
       ink: "#fff9ec",
       height: 365,
-      art: "cabinet",
 
       lat: 48.8520,
       lng: 2.3449,
@@ -199,7 +194,6 @@ window.ATLAS_CITIES.paris = {
       color: "#c7ae69",
       ink: "#2c3f46",
       height: 380,
-      art: "cabinet",
 
       lat: 48.8049,
       lng: 2.1204,

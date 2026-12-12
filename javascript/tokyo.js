@@ -14,12 +14,10 @@ window.ATLAS_CITIES.tokyo = {
       color: "#526878",
       ink: "#fff9ec",
       height: 390,
-      art: "modern",
 
       lat: 35.6905,
       lng: 139.7547,
 
-      subtitle: "The last few days of spring.",
       reading: "The National Museum of Modern Art, Tokyo",
       author: "MOMAT",
 
@@ -52,12 +50,10 @@ window.ATLAS_CITIES.tokyo = {
       color: "#a8b1a0",
       ink: "#233b39",
       height: 365,
-      art: "arches",
 
       lat: 35.6672,
       lng: 139.7088,
 
-      subtitle: "A street that follows you indoors.",
       reading: "Omotesando Hills",
       author: "Mori Building",
 
@@ -90,12 +86,10 @@ window.ATLAS_CITIES.tokyo = {
       color: "#944e44",
       ink: "#fff9ec",
       height: 410,
-      art: "hotel",
 
       lat: 35.6929,
       lng: 139.6996,
 
-      subtitle: "Dinner by the tracks.",
       reading: "Omoide Yokocho",
       author: "GO TOKYO",
 
@@ -128,12 +122,10 @@ window.ATLAS_CITIES.tokyo = {
       color: "#cfac70",
       ink: "#302e29",
       height: 380,
-      art: "cabinet",
 
       lat: 35.7107,
       lng: 139.7963,
 
-      subtitle: "Under the red lantern.",
       reading: "Visit Sensō-ji",
       author: "Sensō-ji Official Website",
 
