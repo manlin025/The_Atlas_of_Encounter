@@ -259,6 +259,7 @@ window.ATLAS_CITIES.istanbul = {
       id: "bosphorus",
       title: "Along the Bosphorus",
       image: "images/istanbul/bosphorus.jpg",
+      visitImage: "images/istanbul/bosphorus2.jpg",
 
       category: "City life",
       area: "Karaköy waterfront",
