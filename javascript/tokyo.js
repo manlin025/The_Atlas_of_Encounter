@@ -56,15 +56,17 @@ window.ATLAS_CITIES.tokyo = {
       lat: 35.6672,
       lng: 139.7088,
 
-      reading: "Omotesando Hills",
-      author: "Mori Building",
+      reading: "Tokyu Plaza Omotesando Harajuku",
+      author: "Hiroshi Nakamura & NAP",
 
-      deck: "Pay attention to the hill under your feet.",
+      deck: "A City Reflected",
 
       paragraphs: [
-        "Walk up Omotesandō and you might be too busy looking in the shop windows to notice the gentle hill. Step inside Omotesando Hills and you'll walk it again. Tadao Ando designed the ramp around the atrium to match the slope of the avenue outside.",
+        "Omotesandō is one of Tokyo's most fashionable streets, where architecture is as much a part of the experience as fashion itself.",
 
-        "Try following the ramp for one full turn. Pick a shop across the gap and watch where it goes. At first you're looking straight into its window. A little later, you're looking down at it."
+        "Designed by Japanese architect Hiroshi Nakamura, the mirrored entrance of Tokyu Plaza turns an ordinary street scene into something unexpected. Buildings, passing cars, and people appear from different angles, creating an ever-changing image of Tokyo.",
+
+        "Take a moment to look up as you enter. The people walking through the space become part of the architecture itself."
       ],
 
       takeaway: "Walk one turn of the ramp, then step back onto the avenue.",
@@ -72,8 +74,7 @@ window.ATLAS_CITIES.tokyo = {
       visit: "The pin marks Omotesando Hills at 4-12-10 Jingumae. The ramp is inside the main building.",
 
       sources: [
-        ["Omotesando Hills · Building design", "https://www.mori.co.jp/en/projects/omotesandohills/"],
-        ["GO TOKYO · Omotesando Hills", "https://www.gotokyo.org/en/spot/36/"]
+        ["Tokyu Plaza Omotesando Harajuku", "https://www.nakam.info/en/works/tokyu-plaza-omotesando-harajuku/"]
       ]
     },
 
@@ -93,15 +94,17 @@ window.ATLAS_CITIES.tokyo = {
       lat: 35.6929,
       lng: 139.6996,
 
-      reading: "Omoide Yokocho",
-      author: "GO TOKYO",
+      reading: "Omoide Yokocho · History",
+      author: "Omoide Yokocho",
 
-      deck: "How much of a kitchen fits behind a counter?",
+      deck: "Beyond the Neon Lights",
 
       paragraphs: [
-        "Near the west exit of Shinjuku Station, there's an alley called Omoide Yokocho. The signs hang low, the grills sit close to the counters, and some places have room for only a handful of people. You can walk past a whole restaurant in a few steps.",
+        "Shinjuku is often remembered for its neon signs, crowded crossings, and endless movement. But just a few steps from the busy station, Omoide Yokocho offers a quieter and more intimate side of Tokyo.",
 
-        "If you stop for yakitori, take a counter seat if one is free. Part of the pleasure is watching dinner happen right in front of you, one skewer at a time."
+        "Along its narrow alleys, small restaurants sit closely together. The smell of grilled food fills the air, and strangers share conversations across wooden counters. Here, the city feels a little less overwhelming.",
+
+        "Come in the evening, find a seat at a small yakitori restaurant, and watch the neighborhood come to life."
       ],
 
       takeaway: "Start with the alley beside the station.",
@@ -109,7 +112,7 @@ window.ATLAS_CITIES.tokyo = {
       visit: "The pin marks Omoide Yokocho near Shinjuku Station's west exit. Look for the narrow lane beside the train tracks.",
 
       sources: [
-        ["GO TOKYO · Omoide Yokocho", "https://www.gotokyo.org/en/spot/63/index.html"]
+        ["Omoide Yokocho · History", "https://en.shinjuku-omoide.com/history"]
       ]
     },
 
