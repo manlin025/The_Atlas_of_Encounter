@@ -133,4 +133,4 @@ window.ATLAS_CITIES.morocco = {
 
     }
   ]
-};Ribera
+};

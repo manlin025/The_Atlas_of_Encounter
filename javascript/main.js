@@ -2,6 +2,174 @@
 // 城市内容来自 newyork.js、istanbul.js、paris.js。
 // 在 index.html 里，main.js 要放在这些城市文件后面。
 
+// The loader is already in the HTML so it can render before deferred scripts finish.
+(() => {
+  "use strict";
+  const intro = document.querySelector(".atlas-window-intro");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (!intro) return;
+  const frame = intro.querySelector(".atlas-window-frame");
+  const shade = intro.querySelector(".atlas-window-shade");
+  const stage = intro.querySelector(".atlas-window-stage");
+  if (!frame || !shade || !stage) return;
+  const flight = createWindowFlight(stage.querySelector(".flight-view"));
+  let disposed = false;
+  let exitTimer = 0;
+  let windowProgress = 0;
+  let targetProgress = 0;
+  let travelFrame = 0;
+  let previousTravelTime = 0;
+  let touchY = null;
+  let curtainOpened = false;
+  const hint = intro.querySelector(".atlas-window-hint");
+
+  function paint() {
+    if (disposed) return;
+    const height = stage.clientHeight;
+    const width = stage.clientWidth;
+    const initialWidth = Math.min(width * .56, height * .44, 370);
+    const initialHeight = Math.min(initialWidth * 1.5, height * .66);
+    const progress = windowProgress;
+    const expanded = progress * progress * (3 - 2 * progress);
+    flight.update(expanded);
+    const open = Math.min(1, expanded / .38);
+    frame.style.width = `${initialWidth + (width * 1.9 - initialWidth) * open}px`;
+    frame.style.height = `${initialHeight + (height * 1.9 - initialHeight) * open}px`;
+    shade.style.transform = curtainOpened
+      ? "translateY(-103%)"
+      : `translateY(${-103 * expanded}%)`;
+    intro.style.setProperty("--window-rim-opacity", "1");
+  }
+
+  function advanceWindow(amount) {
+    if (!intro.classList.contains("is-window-ready")) return;
+    if (reducedMotion.matches) {
+      windowProgress = 1;
+      paint();
+      enter();
+      return;
+    }
+    targetProgress = Math.min(1, targetProgress + amount);
+    if (!travelFrame) {
+      previousTravelTime = performance.now();
+      travelFrame = requestAnimationFrame(glide);
+    }
+  }
+
+  function glide(time) {
+    travelFrame = 0;
+    const dt = Math.max(1, Math.min(80, time-previousTravelTime));
+    previousTravelTime = time;
+    windowProgress += (targetProgress-windowProgress) * (1-Math.exp(-dt/95));
+    if (targetProgress-windowProgress < .001) windowProgress = targetProgress;
+    paint();
+    if (windowProgress === 1) enter();
+    else if (windowProgress < targetProgress) travelFrame = requestAnimationFrame(glide);
+  }
+
+  function onWheel(event) {
+    event.preventDefault();
+    if (intro.classList.contains("is-window-ready") && event.deltaY > 0) {
+      const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? stage.clientHeight : 1);
+      advanceWindow(pixels / Math.max(820, stage.clientHeight * 1.4));
+    }
+  }
+
+  function onTouchStart(event) {
+    touchY = event.touches[0]?.clientY ?? null;
+  }
+
+  function onTouchMove(event) {
+    if (touchY === null) return;
+    event.preventDefault();
+    const nextY = event.touches[0]?.clientY ?? touchY;
+    const delta = touchY - nextY;
+    touchY = nextY;
+    if (intro.classList.contains("is-window-ready") && delta > 0) {
+      advanceWindow(delta / Math.max(1, stage.clientHeight) * 1.5);
+    }
+  }
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    cancelAnimationFrame(travelFrame);
+    flight.stop();
+    window.clearTimeout(exitTimer);
+    window.removeEventListener("resize", paint);
+    intro.removeEventListener("wheel", onWheel);
+    intro.removeEventListener("touchstart", onTouchStart);
+    intro.removeEventListener("touchmove", onTouchMove);
+    hint?.removeEventListener("click", onHintClick);
+    window.removeEventListener("hashchange", onRoute);
+    document.removeEventListener("keydown", onKey);
+    document.removeEventListener("atlas:window-ready", openCurtain);
+    reducedMotion.removeEventListener("change", paint);
+    document.body.classList.remove("atlas-window-active");
+    document.querySelector("#main")?.classList.remove("atlas-globe-arriving");
+    intro.remove();
+  }
+
+  function enter() {
+    if (!intro.classList.contains("is-window-ready") || intro.classList.contains("is-exiting")) return;
+    document.querySelectorAll("body > [inert]").forEach(element => {
+      element.inert = false;
+    });
+    const main = document.querySelector("#main");
+    cancelAnimationFrame(travelFrame);
+    windowProgress = targetProgress = 1;
+    paint();
+    main?.focus({ preventScroll: true });
+    intro.classList.add("is-exiting");
+    if (reducedMotion.matches) {
+      dispose();
+      return;
+    }
+    exitTimer = window.setTimeout(dispose, 850);
+  }
+
+  function onKey(event) {
+    if (event.key === "Escape" && intro.classList.contains("is-window-ready")) {
+      enter();
+    } else if (["ArrowDown", "PageDown", " "].includes(event.key)) {
+      event.preventDefault();
+      if (intro.classList.contains("is-window-ready")) advanceWindow(.2);
+    }
+  }
+
+  function onRoute() {
+    dispose();
+  }
+
+  function openCurtain() {
+    if (disposed) return;
+    curtainOpened = true;
+    shade.style.transition = "transform 1.35s cubic-bezier(.2,.75,.3,1)";
+    shade.style.transform = "translateY(-103%)";
+  }
+
+  function onHintClick() {
+    advanceWindow(.38);
+  }
+
+  try {
+    document.body.classList.add("atlas-window-active");
+    window.addEventListener("resize", paint);
+    intro.addEventListener("wheel", onWheel, { passive: false });
+    intro.addEventListener("touchstart", onTouchStart, { passive: true });
+    intro.addEventListener("touchmove", onTouchMove, { passive: false });
+    hint?.addEventListener("click", onHintClick);
+    document.addEventListener("atlas:window-ready", openCurtain);
+    window.addEventListener("hashchange", onRoute);
+    document.addEventListener("keydown", onKey);
+    reducedMotion.addEventListener("change", paint);
+    paint();
+  } catch (error) {
+    dispose();
+    console.warn("Atlas loading screen was skipped:", error);
+  }
+})();
+
 (() => {
   "use strict";
 
@@ -63,6 +231,84 @@
   let toastTimer;
   let readerTurnDirection = "";
   let readerDrag = null;
+  let zineTransition = null;
+  let appReadyAnnounced = false;
+
+  function announceAppReady(globeReady) {
+    if (appReadyAnnounced) return;
+    appReadyAnnounced = true;
+    document.dispatchEvent(new CustomEvent("atlas:app-ready", {
+      detail: { globeReady }
+    }));
+  }
+
+  function setCityDirectoryOpen(open) {
+    const hero = main.querySelector(".home-hero");
+    const directory = main.querySelector("#home-city-directory");
+    const toggle = main.querySelector(".browse-cities-toggle");
+    const backdrop = main.querySelector(".city-directory-backdrop");
+    if (!hero || !directory || !toggle) return;
+
+    hero.classList.toggle("is-directory-open", open);
+    directory.inert = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.querySelector(".browse-cities-label").textContent =
+      open ? "Close cities" : "Browse cities";
+    toggle.querySelector(".browse-cities-icon").textContent = open ? "↙" : "↗";
+    if (backdrop) backdrop.hidden = !open;
+    if (!open) toggle.focus();
+  }
+
+  main.addEventListener("click", event => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (target?.closest(".browse-cities-toggle")) {
+      const toggle = main.querySelector(".browse-cities-toggle");
+      setCityDirectoryOpen(toggle?.getAttribute("aria-expanded") !== "true");
+    } else if (target?.closest(".city-directory-close, .city-directory-backdrop")) {
+      setCityDirectoryOpen(false);
+    }
+  });
+
+  main.addEventListener("keydown", event => {
+    if (event.key === "Escape" &&
+        main.querySelector(".browse-cities-toggle")?.getAttribute("aria-expanded") === "true") {
+      event.preventDefault();
+      setCityDirectoryOpen(false);
+    }
+  });
+
+  main.addEventListener("pointerover", event => {
+    const target = event.target instanceof Element ? event.target : null;
+    const row = target?.closest(".city-strip-card");
+    if (row && !(event.relatedTarget instanceof Node && row.contains(event.relatedTarget))) {
+      globe?.focusCity(row.hash.slice(2));
+    }
+  });
+
+  main.addEventListener("pointerout", event => {
+    const target = event.target instanceof Element ? event.target : null;
+    const row = target?.closest(".city-strip-card");
+    if (!row) return;
+    const nextRow = event.relatedTarget instanceof Element
+      ? event.relatedTarget.closest(".city-strip-card")
+      : null;
+    if (nextRow !== row) globe?.clearFocus();
+  });
+
+  main.addEventListener("focusin", event => {
+    const target = event.target instanceof Element ? event.target : null;
+    const row = target?.closest(".city-strip-card");
+    if (row) globe?.focusCity(row.hash.slice(2));
+  });
+
+  main.addEventListener("focusout", event => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target?.closest(".city-strip-card")) return;
+    const nextRow = event.relatedTarget instanceof Element
+      ? event.relatedTarget.closest(".city-strip-card")
+      : null;
+    if (!nextRow) globe?.clearFocus();
+  });
 
   // 1. 通用工具和收藏
 
@@ -198,14 +444,16 @@
     return worldPromise;
   }
 
+  let paintingPromise;
   async function mountGlobe() {
     const canvas = document.querySelector("#globe");
-    if (!canvas) return;
+    if (!canvas) return false;
 
     try {
       if (!window.d3 || !window.topojson) throw new Error("Map tools unavailable");
-      const world = await getWorld();
-      if (!canvas.isConnected) return;
+      paintingPromise ??= loadPaintedGlobe("images/painted-earth.jpg").catch(() => null);
+      const [world, drawPainting] = await Promise.all([getWorld(), paintingPromise]);
+      if (!canvas.isConnected) return false;
 
       const d3 = window.d3;
       const context = canvas.getContext("2d");
@@ -225,6 +473,10 @@
       let width, height, radius;
       let markers = [];
       let drag = null;
+      let hoveredMarker = "";
+      let activeCityId = "";
+      let focusTarget = null;
+      let showCities = true;
       let autoRotate = true;
       let autoRotateFrame = 0;
       let previousFrameTime = 0;
@@ -235,62 +487,94 @@
         c.clearRect(0, 0, width, height);
         projection.rotate(rotation);
 
-        c.beginPath();
-        path({ type: "Sphere" });
-        c.fillStyle = "#294b60";
-        c.fill();
+        if (drawPainting) {
+          drawPainting(c, width/2, height/2, radius, rotation);
+        } else {
+          c.beginPath();
+          path({ type: "Sphere" });
+          c.fillStyle = "#294b60";
+          c.fill();
 
-        c.beginPath();
-        path(grid);
-        c.strokeStyle = "rgba(255,255,255,.13)";
-        c.lineWidth = 0.7;
-        c.stroke();
+          c.beginPath();
+          path(grid);
+          c.strokeStyle = "rgba(255,255,255,.13)";
+          c.lineWidth = 0.7;
+          c.stroke();
 
-        c.beginPath();
-        path(land);
-        c.fillStyle = "#fff";
-        c.fill();
+          c.beginPath();
+          path(land);
+          c.fillStyle = "#fff";
+          c.fill();
 
-        c.beginPath();
-        path(borders);
-        c.strokeStyle = "#d5dcdf";
-        c.lineWidth = 0.6;
-        c.stroke();
+          c.beginPath();
+          path(borders);
+          c.strokeStyle = "#d5dcdf";
+          c.lineWidth = 0.6;
+          c.stroke();
+
+        }
 
         markers = [];
+        c.globalAlpha = showCities ? 1 : 0;
         const front = [-rotation[0], -rotation[1]];
         for (const [id, city] of Object.entries(cities)) {
           if (d3.geoDistance(city.coordinates, front) > Math.PI / 2 - 0.05) continue;
 
           const [x, y] = projection(city.coordinates);
-          const label = city.name.toUpperCase();
-          c.font = "12px Arial";
-          const w = c.measureText(label).width + 14;
+          const label = city.name;
+          c.font = "600 12px Arial";
+          const w = c.measureText(label).width + 20;
+          const h = 28;
           const left = Math.max(2, Math.min(x + 10, width - w - 2));
           let top = Math.max(2, y - 32);
 
           // 让靠得近的城市名称错开。
           if (markers.some(m =>
             left < m.left + m.w && left + w > m.left &&
-            top < m.top + 22 && top + 22 > m.top
-          )) top = Math.min(height - 24, y + 10);
+            top < m.top + m.h && top + h > m.top
+          )) top = Math.min(height - h - 2, y + 10);
 
           c.beginPath();
-          c.arc(x, y, 7, 0, Math.PI * 2);
-          c.fillStyle = "#a74e37";
-          c.fill();
-          c.strokeStyle = "#fff";
-          c.lineWidth = 3;
+          c.moveTo(x, y);
+          c.lineTo(left + 12, top + h - 3);
+          c.strokeStyle = "rgba(255,239,210,.8)";
+          c.lineWidth = 1.5;
           c.stroke();
 
-          c.fillStyle = "#294b60";
-          c.fillRect(left, top, w, 22);
-          c.fillStyle = "#fff";
-          c.textBaseline = "middle";
-          c.fillText(label, left + 7, top + 11);
+          c.beginPath();
+          c.arc(x, y, 9, 0, Math.PI * 2);
+          c.fillStyle = "rgba(133,48,66,.28)";
+          c.fill();
+          c.beginPath();
+          c.arc(x, y, 5, 0, Math.PI * 2);
+          c.fillStyle = "#853042";
+          c.fill();
+          c.strokeStyle = "#fff4df";
+          c.lineWidth = 2;
+          c.stroke();
 
-          markers.push({ id, x, y, left, top, w });
+          const isHovered = hoveredMarker === id || activeCityId === id;
+          c.beginPath();
+          c.roundRect(left, top, w, h, 14);
+          c.fillStyle = isHovered ? "#fff8e9" : "rgba(248,240,222,.95)";
+          c.shadowColor = isHovered ? "rgba(255,190,126,.95)" : "rgba(0,0,0,.24)";
+          c.shadowBlur = isHovered ? 24 : 8;
+          c.shadowOffsetY = isHovered ? 0 : 3;
+          c.fill();
+          c.shadowColor = "transparent";
+          c.shadowBlur = 0;
+          c.shadowOffsetY = 0;
+          c.strokeStyle = isHovered ? "#efa780" : "rgba(255,255,255,.62)";
+          c.lineWidth = 1;
+          c.stroke();
+
+          c.fillStyle = "#243d48";
+          c.textBaseline = "middle";
+          c.fillText(label, left + 10, top + h / 2);
+
+          markers.push({ id, x, y, left, top, w, h });
         }
+        c.globalAlpha = 1;
       }
 
       function resize() {
@@ -313,12 +597,59 @@
 
       function rotate(dx, dy = 0) {
         autoRotate = false;
+        focusTarget = null;
+        activeCityId = "";
         rotation[0] += dx;
         rotation[1] = Math.max(-75, Math.min(75, rotation[1] + dy));
         draw();
       }
 
+      function focusCity(id) {
+        const city = cities[id];
+        if (!city) return;
+        autoRotate = false;
+        activeCityId = id;
+        let longitude = -city.coordinates[0];
+        while (longitude - rotation[0] > 180) longitude -= 360;
+        while (longitude - rotation[0] < -180) longitude += 360;
+        focusTarget = [longitude, -city.coordinates[1], 0];
+      }
+
+      function clearFocus() {
+        if (!activeCityId && !focusTarget) return;
+        activeCityId = "";
+        focusTarget = null;
+        autoRotate = true;
+        previousFrameTime = 0;
+        draw();
+      }
+
+      function revealCities() {
+        showCities = true;
+        draw();
+      }
+
+      function markerAt(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        return markers.find(marker =>
+          Math.hypot(x - marker.x, y - marker.y) < 14 ||
+          (x >= marker.left && x <= marker.left + marker.w &&
+           y >= marker.top && y <= marker.top + marker.h)
+        );
+      }
+
+      canvas.addEventListener("pointermove", revealCities);
+      canvas.addEventListener("focus", revealCities);
+      canvas.addEventListener("pointerleave", () => {
+        hoveredMarker = "";
+        canvas.style.cursor = "grab";
+        draw();
+      });
+      canvas.addEventListener("blur", draw);
       canvas.addEventListener("pointerdown", event => {
+        revealCities();
         autoRotate = false;
         if (event.button !== 0 || drag) return;
         drag = {
@@ -329,7 +660,16 @@
       });
 
       canvas.addEventListener("pointermove", event => {
-        if (!drag || drag.id !== event.pointerId) return;
+        if (!drag || drag.id !== event.pointerId) {
+          const marker = markerAt(event.clientX, event.clientY);
+          const nextHovered = marker?.id || "";
+          canvas.style.cursor = nextHovered ? "pointer" : "grab";
+          if (hoveredMarker !== nextHovered) {
+            hoveredMarker = nextHovered;
+            draw();
+          }
+          return;
+        }
         const dx = event.clientX - drag.x;
         const dy = event.clientY - drag.y;
         if (Math.hypot(dx, dy) > 4) drag.moved = true;
@@ -347,13 +687,7 @@
         const moved = drag.moved;
         drag = null;
         if (moved) return;
-        const rect = canvas.getBoundingClientRect();
-        const x = event.clientX - rect.left;
-        const y = event.clientY - rect.top;
-        const hit = markers.find(m =>
-          Math.hypot(x - m.x, y - m.y) < 13 ||
-          (x >= m.left && x <= m.left + m.w && y >= m.top && y <= m.top + 22)
-        );
+        const hit = markerAt(event.clientX, event.clientY);
         if (hit) select(hit.id);
       });
 
@@ -381,7 +715,15 @@
       observer.observe(canvas);
       globe = {
         rotate,
-        reset() { rotation = [...startingRotation]; autoRotate = true; draw(); },
+        focusCity,
+        clearFocus,
+        reset() {
+          rotation = [...startingRotation];
+          activeCityId = "";
+          focusTarget = null;
+          autoRotate = true;
+          draw();
+        },
         destroy() {
           observer.disconnect();
           cancelAnimationFrame(autoRotateFrame);
@@ -390,28 +732,40 @@
       resize();
 
       function animate(time) {
-        if (autoRotate && !document.hidden) {
+        if (!document.hidden) {
           if (!previousFrameTime) previousFrameTime = time;
-          const elapsed = Math.min(time - previousFrameTime, 32);
-          if (elapsed >= 16) {
+          const elapsed = Math.min(time - previousFrameTime, 80);
+          previousFrameTime = time;
+          if (focusTarget) {
+            const easing = 1 - Math.exp(-elapsed / 280);
+            rotation[0] += (focusTarget[0] - rotation[0]) * easing;
+            rotation[1] += (focusTarget[1] - rotation[1]) * easing;
+            if (Math.abs(focusTarget[0] - rotation[0]) < .08 &&
+                Math.abs(focusTarget[1] - rotation[1]) < .08) {
+              rotation = [...focusTarget];
+              focusTarget = null;
+            }
+            draw();
+          } else if (autoRotate && elapsed >= 16) {
             rotation[0] += elapsed * 0.002;
             draw();
-            previousFrameTime = time;
           }
         } else {
-          previousFrameTime = time;
+          previousFrameTime = 0;
         }
         autoRotateFrame = requestAnimationFrame(animate);
       }
 
       autoRotateFrame = requestAnimationFrame(animate);
+      return true;
     } catch (error) {
-      if (!canvas.isConnected) return;
+      if (!canvas.isConnected) return false;
       console.error("Globe:", error);
       const message = document.createElement("p");
       message.className = "globe-fallback";
       message.textContent = "The globe could not load. Choose a city below.";
       canvas.replaceWith(message);
+      return false;
     }
   }
 
@@ -429,7 +783,7 @@
     const categories = ["All", ...new Set(books.map(place => place.category))];
     document.title = `${city.name} · The Atlas of Encounter`;
 
-    main.innerHTML = `<section class="shelf-page">
+    main.innerHTML = `<section class="shelf-page" data-city="${html(id)}">
       <a class="back-link" href="#/">← Back to the globe</a>
       <div class="shelf-heading">
         <div><p class="eyebrow">${html(city.country)}</p>
@@ -579,9 +933,20 @@
     if (!p) return missing();
     const city = cities[p.cityId].name;
     const second = spread === "1";
+    const closed = spread === "cover";
     const cityBooks = places.filter(place => place.cityId === p.cityId);
     const currentIndex = cityBooks.findIndex(place => place.id === id);
-    const nextPlace = cityBooks[(currentIndex + 1) % cityBooks.length];
+    const nextPlace = cityBooks[currentIndex + 1] || null;
+    const previousPlace = cityBooks[currentIndex - 1] || null;
+    const neighbor = (place, side) => place ? `
+      <a class="reader-neighbor reader-neighbor-${side}" data-zine-link
+        href="${readLink(place, "cover")}" aria-label="${side === "next" ? "Next" : "Previous"} zine: ${html(place.title)}"
+        style="--cover-color: ${html(place.color)}; --cover-ink: ${html(place.ink)}">
+        <div class="reader-neighbor-cover" aria-hidden="true">${cover(place)}</div>
+        <span class="neighbor-caption"><small>${side === "next" ? "Next zine" : "Previous zine"}</small>
+          <strong>${html(place.title)}</strong><span aria-hidden="true">${side === "next" ? "↗" : "↖"}</span>
+        </span>
+      </a>` : "";
     document.title = `${p.title} · The Atlas of Encounter`;
 
     const firstPair = () =>
@@ -633,30 +998,45 @@
               href="${html(url)}">${html(label)}</a>`).join("")}
         </div>`, "Personal notes", "04");
 
-    main.innerHTML = `<section class="reader-page">
+    main.innerHTML = `<section class="reader-page${second ? " is-last-spread" : ""}${closed ? " is-cover-view" : ""}" data-city="${p.cityId}">
       <div class="reader-top">
         <a class="back-link" href="#/${p.cityId}">Back to the bookshelf</a>
         <span>${html(city)} / ${html(p.title)}</span>
       </div>
-      <div class="open-book${turnDirection ? ` turn-${turnDirection}` : ""}">
+      <div class="reader-stage">
+        ${neighbor(previousPlace, "previous")}
+        ${neighbor(nextPlace, "next")}
+      <div class="open-book${closed ? " is-closed-book" : ""}${turnDirection ? ` turn-${turnDirection}` : ""}" data-next-zine="${nextPlace ? html(readLink(nextPlace, "cover")) : ""}">
+        ${closed ? `<div class="reader-closed-cover">${cover(p)}</div>` : `
         <div class="turn-underlay" aria-hidden="true" inert>
           ${second ? firstPair() : secondPair()}
         </div>
-        ${second ? secondPair() : firstPair()}
+        ${second ? secondPair() : firstPair()}`}
       </div>
-      <nav class="page-controls" aria-label="Zine navigation">
-        <a class="page-jump" href="#/${p.cityId}">← Back to bookshelf</a>
-        <div class="page-control-center">
-          <button data-turn="0" data-id="${html(id)}" ${second ? "" : "disabled"}>Previous</button>
-          <span>Pages ${second ? "3–4" : "1–2"} of 4</span>
-          <button data-turn="1" data-id="${html(id)}" ${second ? "disabled" : ""}>Next page</button>
-        </div>
-        ${nextPlace
-          ? `<a class="page-jump" href="${readLink(nextPlace)}">Next zine: ${html(nextPlace.title)} →</a>`
-          : ""}
+      ${second
+        ? `<button class="reader-arrow reader-arrow-previous" data-turn="0" data-id="${html(id)}"
+            aria-label="Previous pages"><span aria-hidden="true">‹</span></button>`
+        : previousPlace ? `<a class="reader-arrow reader-arrow-previous" data-zine-link href="${readLink(previousPlace, "cover")}" aria-label="Previous zine: ${html(previousPlace.title)}"><span aria-hidden="true">‹</span></a>` : ""}
+      ${closed
+        ? `<a class="reader-arrow reader-arrow-next" data-zine-link href="${readLink(p)}" aria-label="Open ${html(p.title)}"><span aria-hidden="true">›</span></a>`
+        : second && nextPlace
+        ? `<a class="reader-arrow reader-arrow-next" data-zine-link href="${readLink(nextPlace, "cover")}"
+            aria-label="Open next zine: ${html(nextPlace.title)}"><span aria-hidden="true">›</span></a>`
+        : `<button class="reader-arrow reader-arrow-next" data-turn="1" data-id="${html(id)}"
+            aria-label="Next pages" ${second ? "disabled" : ""}><span aria-hidden="true">›</span></button>`}
+      </div>
+      <nav class="reader-dock" aria-label="Zine pages">
+        <span class="reader-dock-title">${html(p.title)}</span>
+        ${closed ? "" : `<div class="reader-progress">
+          <button data-turn="0" data-id="${html(id)}" aria-label="Pages 1–2" ${second ? "" : 'aria-current="page"'}></button>
+          <button data-turn="1" data-id="${html(id)}" aria-label="Pages 3–4" ${second ? 'aria-current="page"' : ""}></button>
+        </div>`}
+        <span class="reader-page-count">${closed ? "Cover" : `${second ? "3–4" : "1–2"} / 4`}</span>
       </nav>
+      <p class="reader-cue">${closed ? "Open the cover to begin." : second && nextPlace ? `One more turn to ${html(nextPlace.title)}` : "Turn a page, find a little more."}</p>
     </section>`;
 
+    if (closed) return;
     const book = main.querySelector(".open-book");
     const underlay = book.querySelector(".turn-underlay");
     const currentPages = book.querySelectorAll(":scope > .book-page");
@@ -994,10 +1374,10 @@
         const count = places.filter(p => p.cityId === cityId).length;
         const label = card.querySelector("small");
         if (label) label.textContent = count
-          ? `${count} ${count === 1 ? "zine" : "zines"} to discover`
-          : "A future chapter";
+          ? `${count} ${count === 1 ? "zine" : "zines"}`
+          : "Coming soon";
       });
-      mountGlobe();
+      mountGlobe().then(announceAppReady);
     } else if (Object.hasOwn(cities, page)) {
       renderShelf(page);
     } else if (page === "read") {
@@ -1019,6 +1399,7 @@
       </section>`;
     } else missing();
     updateNav();
+    if (page) announceAppReady(true);
   }
 
   function paintTurn(sheet, progress) {
@@ -1065,11 +1446,11 @@
   }
 
   function startReaderTurn(book, direction, onComplete, duration = 900) {
-    if (!book || book.classList.contains("is-turn-committing")) return false;
+    if (!book || zineTransition || book.classList.contains("is-turn-committing")) return false;
 
     const reducedMotion =
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reducedMotion) {
+    if (reducedMotion || window.matchMedia("(max-width: 700px)").matches) {
       onComplete();
       return true;
     }
@@ -1106,8 +1487,176 @@
     });
   }
 
+  function cancelZineTransition() {
+    if (!zineTransition) return;
+    const transition = zineTransition;
+    zineTransition = null;
+    transition.animations.forEach(animation => animation.cancel());
+    transition.layers.forEach(layer => layer.remove());
+    transition.reader?.classList.remove("is-opening-zine", "is-cover-unfolding");
+    main.inert = false;
+  }
+
+  function animateZine(transition, element, frames, options) {
+    const animation = element.animate(frames, { fill: "forwards", ...options });
+    transition.animations.push(animation);
+    return new Promise(resolve => {
+      const finish = () => { clearTimeout(timer); resolve(); };
+      // Hidden browser tabs can pause animation frames. Always release the reader.
+      const timer = setTimeout(() => {
+        if (animation.playState !== "idle") animation.finish();
+        finish();
+      }, Number(options.duration) + Number(options.delay || 0) + 180);
+      animation.onfinish = finish;
+      animation.oncancel = finish;
+    });
+  }
+
+  function decorativeClone(element) {
+    const clone = element.cloneNode(true);
+    const originalNotes = element.querySelectorAll("textarea");
+    clone.querySelectorAll("textarea").forEach((note, index) => {
+      note.value = originalNotes[index].value;
+    });
+    clone.removeAttribute("id");
+    clone.querySelectorAll("[id], label[for]").forEach(node => {
+      node.removeAttribute("id");
+      node.removeAttribute("for");
+    });
+    clone.setAttribute("aria-hidden", "true");
+    clone.inert = true;
+    return clone;
+  }
+
+  async function openNeighborZine(href) {
+    const stage = main.querySelector(".reader-stage");
+    const match = href?.match(/^#\/read\/([^/]+)\/(cover|0)$/);
+    const place = match && byId.get(decodeURIComponent(match[1]));
+    if (!stage || !place || zineTransition ||
+        stage.querySelector(".is-turn-committing, .is-dragging")) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      location.hash = href;
+      return;
+    }
+
+    const openingCover = match[2] === "0" && !!stage.querySelector(".reader-closed-cover");
+    if (openingCover) {
+      location.hash = href;
+      return;
+    }
+    const source = openingCover ? stage.querySelector(".reader-closed-cover")
+      : [...stage.querySelectorAll(".reader-neighbor")]
+        .find(link => link.getAttribute("href") === href);
+    if (!source) { location.hash = href; return; }
+    const sourceBox = source.getBoundingClientRect();
+    const sourceMatrix = new DOMMatrixReadOnly(getComputedStyle(source).transform);
+    const scale = Math.hypot(sourceMatrix.a, sourceMatrix.b);
+    const angle = Math.atan2(sourceMatrix.b, sourceMatrix.a) * 180 / Math.PI;
+    const sourceWidth = source.offsetWidth * scale;
+    const sourceHeight = source.offsetHeight * scale;
+    const oldBook = stage.querySelector(".open-book");
+    const stageBox = stage.getBoundingClientRect();
+    const backward = source.classList.contains("reader-neighbor-previous");
+    const outgoing = document.createElement("div");
+    outgoing.className = "reader-stage zine-outgoing";
+    Object.assign(outgoing.style, {
+      left: `${stageBox.left + oldBook.offsetLeft}px`,
+      top: `${stageBox.top + oldBook.offsetTop}px`,
+      width: `${oldBook.offsetWidth}px`, height: `${oldBook.offsetHeight}px`
+    });
+    const oldPages = document.createElement("div");
+    oldPages.className = oldBook.className;
+    oldPages.style.transform = getComputedStyle(oldBook).transform;
+    oldBook.querySelectorAll(":scope > .book-page, :scope > .reader-closed-cover").forEach(page =>
+      oldPages.append(decorativeClone(page))
+    );
+    outgoing.append(oldPages);
+    outgoing.inert = true;
+    outgoing.setAttribute("aria-hidden", "true");
+
+    const transfer = document.createElement("div");
+    transfer.className = "zine-transfer";
+    transfer.setAttribute("aria-hidden", "true");
+    transfer.inert = true;
+    transfer.innerHTML = `<div class="zine-cover-sheet">
+      <div class="zine-cover-front">${cover(place)}</div>
+      <div class="zine-cover-back"></div>
+    </div>`;
+    const transition = { animations: [], layers: [outgoing, transfer], reader: null };
+    zineTransition = transition;
+    main.inert = true;
+    document.body.append(outgoing, transfer);
+
+    try {
+      // Keep the cover outside main so replacing the spread cannot interrupt it.
+      history.pushState(null, "", href);
+      render();
+      window.scrollTo({ top: 0, behavior: "instant" });
+      const reader = main.querySelector(".reader-page");
+      transition.reader = reader;
+      reader.classList.add("is-opening-zine");
+      const book = reader.querySelector(".open-book");
+      const firstPage = book.querySelector(":scope > .book-page");
+      const box = book.getBoundingClientRect();
+      const closedBox = book.querySelector(".reader-closed-cover")?.getBoundingClientRect();
+      const mobile = window.matchMedia("(max-width: 700px)").matches;
+      const width = closedBox ? closedBox.width : mobile ? box.width : box.width / 2;
+      const height = closedBox ? closedBox.height : mobile ? firstPage.offsetHeight : box.height;
+      const left = closedBox ? closedBox.left : mobile ? box.left : box.left + width;
+      Object.assign(transfer.style, {
+        left: `${left}px`, top: `${box.top}px`,
+        width: `${width}px`, height: `${height}px`
+      });
+      if (openingCover && !mobile) transfer.querySelector(".zine-cover-back").append(decorativeClone(firstPage));
+
+      const dx = sourceBox.left + sourceBox.width / 2 - left - width / 2;
+      // A cover above the viewport (after scrolling to the last page) enters nearby.
+      const sourceY = Math.max(-sourceHeight / 3,
+        Math.min(innerHeight, sourceBox.top + sourceBox.height / 2));
+      const dy = sourceY - box.top - height / 2;
+      const lift = animateZine(transition, transfer, [
+        { transform: `translate3d(${dx}px, ${dy}px, 0) rotate(${angle}deg) scale(${sourceWidth / width}, ${sourceHeight / height})` },
+        { transform: "translate3d(0, 0, 0) rotate(0) scale(1)" }
+      ], { duration: 680, easing: "cubic-bezier(.22,.75,.18,1)" });
+      const leave = animateZine(transition, outgoing, [
+        { opacity: 1, transform: "translateX(0) scale(1)" },
+        { opacity: 0, transform: `translateX(${backward ? 70 : -70}px) scale(.97)` }
+      ], { duration: 560, easing: "cubic-bezier(.4,0,.2,1)" });
+      const neighbors = [...reader.querySelectorAll(".reader-neighbor")].map(neighbor =>
+        animateZine(transition, neighbor,
+          [{ opacity: 0 }, { opacity: 1 }],
+          { duration: 500, delay: 180, easing: "ease-out" }
+        )
+      );
+      await Promise.all([lift, leave, ...neighbors]);
+      if (zineTransition !== transition) return;
+      outgoing.remove();
+      // Changing zines stops at the closed cover. Only an explicit open flips it.
+      if (!openingCover) return;
+      await animateZine(transition, transfer.querySelector(".zine-cover-sheet"), [
+        { transform: "rotateY(0deg)" }, { transform: "rotateY(0deg)" }
+      ], { duration: 120 });
+      if (zineTransition !== transition) return;
+      reader.classList.add("is-cover-unfolding");
+      await animateZine(transition, transfer.querySelector(".zine-cover-sheet"), [
+        { transform: "rotateY(0deg)" }, { transform: "rotateY(-180deg)" }
+      ], { duration: 1000, easing: "cubic-bezier(.42,0,.18,1)" });
+    } finally {
+      if (zineTransition === transition) {
+        cancelZineTransition();
+        main.focus({ preventScroll: true });
+      }
+    }
+  }
+
   document.addEventListener("click", event => {
     const target = event.target instanceof Element ? event.target : null;
+    const neighborLink = target?.closest("a[data-zine-link]");
+    if (neighborLink && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      openNeighborZine(neighborLink.getAttribute("href"));
+      return;
+    }
     const keepReading = target?.closest("a.keep-reading");
     if (keepReading) {
       event.preventDefault();
@@ -1132,6 +1681,7 @@
     } else if (data.save) changeStatus(data.id, data.save);
     else if (data.remove) changeStatus(data.remove, null);
     else if (data.turn !== undefined) {
+      if (location.hash === `#/read/${data.id}/${data.turn}` || zineTransition) return;
       const direction = data.turn === "1" ? "forward" : "backward";
       startReaderTurn(
         main.querySelector(".open-book"),
@@ -1159,6 +1709,11 @@
     if (!drag.started) return;
 
     drag.book.classList.remove("is-dragging");
+    if (drag.nextZine) {
+      if (complete && drag.progress > 0.22) openNeighborZine(drag.nextZine);
+      else drag.book.style.removeProperty("--exit-progress");
+      return;
+    }
     if (complete && drag.progress > 0.5) {
       const place = byId.get(drag.id);
       if (!place) {
@@ -1184,23 +1739,25 @@
     const target = event.target instanceof Element ? event.target : null;
     const book = target?.closest(".open-book");
     if (!book || readerDrag ||
+        window.matchMedia("(max-width: 700px)").matches ||
         (event.pointerType === "mouse" && event.button !== 0) ||
         target.closest("a, button, input, textarea, select, [contenteditable='true']")) {
       return;
     }
-    if (book.classList.contains("is-turning-forward") ||
+    if (zineTransition || book.classList.contains("is-turn-committing") ||
+        book.classList.contains("is-turning-forward") ||
         book.classList.contains("is-turning-backward")) return;
     const route = location.hash.match(/^#\/read\/([^/]+)\/([01])$/);
     if (!route) return;
 
-    const direction = route[2] === "0" ? "forward" : "backward";
     const page = target.closest(".book-page");
     const currentPages = book.querySelectorAll(":scope > .book-page");
+    const nextZine = route[2] === "1" && page === currentPages[1] ? book.dataset.nextZine : "";
+    const direction = route[2] === "0" || nextZine ? "forward" : "backward";
     const sourcePage = currentPages[direction === "forward" ? 1 : 0];
     if (page !== sourcePage && !target.closest(".turn-corner")) return;
     const bounds = sourcePage.getBoundingClientRect();
-    const edgeZone = Math.min(56, bounds.width * 0.2);
-    if (event.clientY < bounds.bottom - 64) return;
+    const edgeZone = bounds.width / 3;
     if ((direction === "forward" && event.clientX < bounds.right - edgeZone) ||
         (direction === "backward" && event.clientX > bounds.left + edgeZone)) {
       return;
@@ -1212,6 +1769,7 @@
       startX: event.clientX,
       startY: event.clientY,
       id: route[1],
+      nextZine,
       direction,
       started: false,
       progress: 0
@@ -1230,15 +1788,19 @@
     if (!drag.started) {
       if (dragDistance < 8 || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) return;
       drag.started = true;
-      drag.book.classList.add("is-dragging", `is-turning-${drag.direction}`);
-      drag.book.querySelector(".turn-sheet").classList.add("is-active");
+      drag.book.classList.add("is-dragging");
+      if (!drag.nextZine) {
+        drag.book.classList.add(`is-turning-${drag.direction}`);
+        drag.book.querySelector(".turn-sheet").classList.add("is-active");
+      }
     }
 
     drag.progress = Math.min(
       0.92,
       Math.max(0, dragDistance / Math.max(drag.book.clientWidth, 1))
     );
-    paintTurn(drag.book.querySelector(".turn-sheet"), drag.progress);
+    if (drag.nextZine) drag.book.style.setProperty("--exit-progress", drag.progress);
+    else paintTurn(drag.book.querySelector(".turn-sheet"), drag.progress);
     event.preventDefault();
   });
 
@@ -1268,35 +1830,45 @@
   document.addEventListener("keydown", event => {
     if (event.target.matches("input, textarea, select") ||
         event.target.isContentEditable || document.querySelector("dialog[open]")) return;
-    const match = location.hash.match(/^#\/read\/([^/]+)\/([01])$/);
+    const match = location.hash.match(/^#\/read\/([^/]+)\/(cover|[01])$/);
     const place = match && byId.get(match[1]);
     if (!place) return;
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
-      const nextSpread = event.key === "ArrowRight" ? "1" : "0";
-      if (nextSpread !== match[2]) {
-        const direction = nextSpread === "1" ? "forward" : "backward";
-        startReaderTurn(
-          main.querySelector(".open-book"),
-          direction,
-          () => { location.hash = readLink(place, Number(nextSpread)); }
-        );
-      }
+      if (zineTransition || main.querySelector(".is-dragging")) return;
+      const side = event.key === "ArrowRight" ? "next" : "previous";
+      main.querySelector(`.reader-arrow-${side}:not(:disabled)`)?.click();
     }
     if (event.key === "Escape") location.hash = "/" + place.cityId;
   });
 
-  window.addEventListener("hashchange", () => {
+  window.addEventListener("hashchange", event => {
+    cancelZineTransition();
     render();
+    const previousHash = new URL(event.oldURL).hash;
+    const openingCover = previousHash.endsWith("/cover") &&
+      location.hash === previousHash.replace(/\/cover$/, "/0");
+    if (openingCover && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      main.querySelector(".open-book")?.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 400, easing: "ease-out" }
+      );
+    }
     main.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   });
   window.addEventListener("storage", event => {
     if (event.key === storageKey || event.key === null) {
+      cancelZineTransition();
       state = readState();
       render();
     }
   });
+
+  window.addEventListener("resize", cancelZineTransition);
+  window.addEventListener("pagehide", cancelZineTransition);
+  window.addEventListener("wheel", cancelZineTransition, { passive: true });
+  window.addEventListener("touchmove", cancelZineTransition, { passive: true });
 
   render();
 })();
