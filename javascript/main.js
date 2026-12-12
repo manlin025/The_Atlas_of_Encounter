@@ -534,41 +534,82 @@
             top < m.top + m.h && top + h > m.top
           )) top = Math.min(height - h - 2, y + 10);
 
+          const isHovered = hoveredMarker === id || activeCityId === id;
           c.beginPath();
           c.moveTo(x, y);
           c.lineTo(left + 12, top + h - 3);
-          c.strokeStyle = "rgba(255,239,210,.8)";
+          const connector = c.createLinearGradient(x, y, left + 12, top + h - 3);
+          connector.addColorStop(0, "rgba(245,226,192,.9)");
+          connector.addColorStop(1, "rgba(193,157,101,.72)");
+          c.strokeStyle = connector;
           c.lineWidth = 1.5;
           c.stroke();
 
           c.beginPath();
           c.arc(x, y, 9, 0, Math.PI * 2);
-          c.fillStyle = "rgba(133,48,66,.28)";
+          const halo = c.createRadialGradient(x - 2, y - 3, 1, x, y, 9);
+          halo.addColorStop(0, "rgba(255,245,220,.72)");
+          halo.addColorStop(.52, "rgba(219,184,126,.36)");
+          halo.addColorStop(1, "rgba(98,66,34,0)");
+          c.fillStyle = halo;
           c.fill();
           c.beginPath();
           c.arc(x, y, 5, 0, Math.PI * 2);
-          c.fillStyle = "#853042";
+          const pin = c.createLinearGradient(x - 4, y - 5, x + 4, y + 5);
+          pin.addColorStop(0, "#fff4d5");
+          pin.addColorStop(.28, "#ddbd82");
+          pin.addColorStop(.58, "#977044");
+          pin.addColorStop(.8, "#ead19c");
+          pin.addColorStop(1, "#765637");
+          c.fillStyle = pin;
           c.fill();
-          c.strokeStyle = "#fff4df";
-          c.lineWidth = 2;
+          c.strokeStyle = "rgba(255,246,224,.92)";
+          c.lineWidth = 1.5;
           c.stroke();
+          c.beginPath();
+          c.arc(x - 1.5, y - 2, 1.1, 0, Math.PI * 2);
+          c.fillStyle = "rgba(255,250,233,.92)";
+          c.fill();
 
-          const isHovered = hoveredMarker === id || activeCityId === id;
           c.beginPath();
           c.roundRect(left, top, w, h, 14);
-          c.fillStyle = isHovered ? "#fff8e9" : "rgba(248,240,222,.95)";
-          c.shadowColor = isHovered ? "rgba(255,190,126,.95)" : "rgba(0,0,0,.24)";
-          c.shadowBlur = isHovered ? 24 : 8;
-          c.shadowOffsetY = isHovered ? 0 : 3;
+          const labelFill = c.createLinearGradient(left, top, left + w, top);
+          if (isHovered) {
+            labelFill.addColorStop(0, "#102538");
+            labelFill.addColorStop(.1, "#27485f");
+            labelFill.addColorStop(.32, "#416c80");
+            labelFill.addColorStop(.55, "#30576d");
+            labelFill.addColorStop(.88, "#17354a");
+            labelFill.addColorStop(1, "#0b1c2b");
+          } else {
+            labelFill.addColorStop(0, "#071722");
+            labelFill.addColorStop(.1, "#142d40");
+            labelFill.addColorStop(.32, "#2c5064");
+            labelFill.addColorStop(.55, "#214359");
+            labelFill.addColorStop(.88, "#11293a");
+            labelFill.addColorStop(1, "#06151f");
+          }
+          c.fillStyle = labelFill;
+          c.shadowColor = isHovered ? "rgba(239,205,142,.72)" : "rgba(43,30,15,.42)";
+          c.shadowBlur = isHovered ? 12 : 5;
+          c.shadowOffsetY = isHovered ? 0 : 2;
           c.fill();
           c.shadowColor = "transparent";
           c.shadowBlur = 0;
           c.shadowOffsetY = 0;
-          c.strokeStyle = isHovered ? "#efa780" : "rgba(255,255,255,.62)";
-          c.lineWidth = 1;
+          c.beginPath();
+          c.roundRect(left, top, w, h, 14);
+          c.strokeStyle = isHovered ? "#f2ddb0" : "#c8a86f";
+          c.lineWidth = 1.2;
           c.stroke();
 
-          c.fillStyle = "#243d48";
+          c.beginPath();
+          c.roundRect(left + 1, top + 1, w - 2, h - 2, 13);
+          c.strokeStyle = "rgba(255,239,202,.72)";
+          c.lineWidth = .7;
+          c.stroke();
+
+          c.fillStyle = "#f4ead7";
           c.textBaseline = "middle";
           c.fillText(label, left + 10, top + h / 2);
 
@@ -631,8 +672,8 @@
 
       function markerAt(clientX, clientY) {
         const rect = canvas.getBoundingClientRect();
-        const x = clientX - rect.left;
-        const y = clientY - rect.top;
+        const x = (clientX - rect.left) * width / rect.width;
+        const y = (clientY - rect.top) * height / rect.height;
         return markers.find(marker =>
           Math.hypot(x - marker.x, y - marker.y) < 14 ||
           (x >= marker.left && x <= marker.left + marker.w &&
