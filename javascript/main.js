@@ -1265,15 +1265,15 @@
     canvas.width = width;
     canvas.height = margin + headerHeight + cardsHeight + footerHeight;
 
-    context.fillStyle = "#f7f6f0";
+    context.fillStyle = "#0c1924";
     context.fillRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = "#a74e37";
+    context.fillStyle = "#d7a170";
     context.font = "16px Arial, sans-serif";
     context.fillText("THE ATLAS OF ENCOUNTER", margin, 104);
-    context.fillStyle = "#283d47";
+    context.fillStyle = "#f2ecdc";
     context.font = "68px Georgia, serif";
     context.fillText("My Atlas", margin, 196);
-    context.fillStyle = "#647077";
+    context.fillStyle = "#b6c0bd";
     context.font = "20px Arial, sans-serif";
     context.fillText(
       `${records.length} saved ${records.length === 1 ? "place" : "places"} · ` +
@@ -1281,7 +1281,7 @@
       margin,
       246
     );
-    context.strokeStyle = "#d8d9cf";
+    context.strokeStyle = "#40545c";
     context.lineWidth = 2;
     context.beginPath();
     context.moveTo(margin, 282);
@@ -1290,17 +1290,17 @@
 
     let y = margin + headerHeight;
     for (const card of cards) {
-      context.fillStyle = "#fffef8";
+      context.fillStyle = "#10212d";
       context.fillRect(margin, y, contentWidth, card.height);
-      context.strokeStyle = "#d8d9cf";
+      context.strokeStyle = "#40545c";
       context.strokeRect(margin, y, contentWidth, card.height);
 
       const textX = margin + 32;
-      context.fillStyle = "#647077";
+      context.fillStyle = "#b6c0bd";
       context.font = "17px Arial, sans-serif";
       context.fillText(cities[card.place.cityId].name.toUpperCase(), textX, y + 40);
       context.textAlign = "right";
-      context.fillStyle = card.saved.status === "visited" ? "#64745a" : "#a74e37";
+      context.fillStyle = card.saved.status === "visited" ? "#a2ad8d" : "#d7a170";
       context.fillText(
         card.saved.status === "visited" ? "VISITED" :
           card.saved.status === "want" ? "WANT TO VISIT" : "NOTE",
@@ -1308,7 +1308,7 @@
         y + 40
       );
       context.textAlign = "left";
-      context.fillStyle = "#283d47";
+      context.fillStyle = "#f2ecdc";
       context.font = titleFont;
       let textY = y + 104;
       for (const line of card.titleLines) {
@@ -1316,7 +1316,7 @@
         textY += 54;
       }
       if (card.noteLines.length) {
-        context.fillStyle = "#647077";
+        context.fillStyle = "#b6c0bd";
         context.font = noteFont;
         textY += 4;
         for (const line of card.noteLines) {
@@ -1327,7 +1327,7 @@
       y += card.height + 20;
     }
 
-    context.fillStyle = "#647077";
+    context.fillStyle = "#b6c0bd";
     context.font = "18px Arial, sans-serif";
     context.fillText(
       "Your places and notes are saved in this browser.",

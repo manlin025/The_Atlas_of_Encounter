@@ -10,137 +10,12 @@
   <title>About · The Atlas of Encounter</title>
 
   <link rel="stylesheet" href="style.css">
-
-  <style>
-    .letter-page {
-      width: min(1120px, 88%);
-      margin: 65px auto 80px;
-      color: var(--ink, #283d47);
-    }
-
-    .letter-page h1 {
-      margin: 12px 0 36px;
-      font: 400 clamp(42px, 6vw, 80px)/1.08 var(--serif, Georgia, serif);
-      letter-spacing: -0.04em;
-    }
-
-    .letter-page h1 em {
-      color: var(--rust, #a74e37);
-      font-weight: 400;
-    }
-
-    .letter-layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: clamp(32px, 6vw, 80px);
-      align-items: start;
-    }
-
-    .postcard {
-      padding: 12px;
-      background: #fffef8;
-      border: 1px solid var(--line, #d8d9cf);
-      box-shadow: 3px 5px 0 #283d4710;
-    }
-
-    .postcard img {
-      display: block;
-      width: 100%;
-      height: auto;
-    }
-
-    .postcard-caption {
-      display: flex;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 12px 2px 2px;
-      color: var(--muted, #647077);
-      font-size: 12px;
-    }
-
-    .postcard-back {
-      padding: clamp(18px, 3vw, 34px);
-    }
-
-    .postcard-back h2 {
-      margin: 22px 0 14px;
-      font: 400 27px/1.2 var(--serif, Georgia, serif);
-    }
-
-    .postcard-back p {
-      margin: 0 0 20px;
-      line-height: 1.65;
-    }
-
-    .postcard-back a,
-    .letter-turn {
-      color: var(--rust, #a74e37);
-      border: 0;
-      border-bottom: 1px solid currentColor;
-      background: transparent;
-      padding: 0 0 3px;
-      font: inherit;
-      text-decoration: none;
-      cursor: pointer;
-    }
-
-    .letter-turn {
-      margin-top: 16px;
-      font-size: 14px;
-    }
-
-    .letter-copy {
-      max-width: 44ch;
-      font: 400 clamp(18px, 1.6vw, 23px)/1.55 var(--serif, Georgia, serif);
-    }
-
-    .letter-copy p {
-      margin: 0 0 18px;
-    }
-
-    .letter-signature {
-      color: var(--rust, #a74e37);
-      font-style: italic;
-    }
-
-    .letter-credits {
-      margin-top: 48px;
-      padding-top: 16px;
-      border-top: 1px solid var(--line, #d8d9cf);
-      color: var(--muted, #647077);
-      font-size: 13px;
-      line-height: 1.6;
-    }
-
-    .letter-credits summary {
-      width: fit-content;
-      cursor: pointer;
-      color: var(--ink, #283d47);
-    }
-
-    .letter-credits p {
-      max-width: 72ch;
-      margin: 12px 0 0;
-    }
-
-    .letter-page [hidden] {
-      display: none;
-    }
-
-    @media (max-width: 700px) {
-      .letter-page {
-        width: 90%;
-        margin: 36px auto 50px;
-      }
-
-      .letter-layout {
-        grid-template-columns: 1fr;
-      }
-    }
-  </style>
+  <script defer src="javascript/starfield.js"></script>
 </head>
 
 <body>
+  <atlas-starfield class="site-starfield" aria-hidden="true"></atlas-starfield>
+
   <a class="skip-link" href="#letter">Skip to content</a>
 
   <header class="site-header">
@@ -239,11 +114,6 @@
     </div>
 
   </main>
-
-  <footer class="site-footer">
-    <span>A little reading. A different way of seeing.</span>
-    <span>Made by Manlin Zhang ✶</span>
-  </footer>
 
   <audio id="background-music" src="sounds/background.mp3" loop preload="metadata"></audio>
   <button

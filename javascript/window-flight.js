@@ -51,7 +51,7 @@ function createWindowFlight(screen) {
     drawNight(w, h, progress);
     drawStars(w, h, progress, performance.now());
 
-    const homeStars = document.querySelector('.home-hero atlas-starfield canvas');
+    const homeStars = document.querySelector('.site-starfield canvas');
     const globe = document.querySelector('#globe');
     const p = progress;
     if (p > .18 && homeStars?.width && homeStars.height) {
@@ -78,7 +78,7 @@ function createWindowFlight(screen) {
   return {
     update(value) {
       progress = value;
-      const stars = document.querySelector('.home-hero atlas-starfield');
+      const stars = document.querySelector('.site-starfield');
       if (stars) stars.travel = reduced.matches ? 0 : value;
       const intro = screen.closest('.atlas-window-intro');
       const fade = Math.max(0, 1 - value / .52);
