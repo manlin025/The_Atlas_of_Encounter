@@ -80,6 +80,7 @@ window.ATLAS_CITIES.paris = {
       id: "paris-orangerie",
       title: "Orangery Museum",
       image: "images/paris/orangery.jpg",
+      visitImage: "images/paris/orangery2.jpg",
 
       category: "City life",
       area: "Tuileries · 1st district",
@@ -116,6 +117,7 @@ window.ATLAS_CITIES.paris = {
       id: "paris-luxembourg",
       title: "Luxembourg Gardens",
       image: "images/paris/gardens.jpg",
+      visitImage: "images/paris/gardens2.jpg",
 
       category: "City life",
       area: "Latin Quarter · 6th district",
@@ -166,12 +168,14 @@ window.ATLAS_CITIES.paris = {
       reading: "A Moveable Feast",
       author: "Ernest Hemingway",
 
-      deck: "A chapter can change the way you look at a street.",
+      deck: "In the Footsteps of Writers",
 
       paragraphs: [
-        "The Latin Quarter is often associated with students and bookshops. Around the Sorbonne and the narrow streets south of the river, history and everyday Paris continue side by side.",
+        "For centuries, the Latin Quarter has been a meeting place for students, writers, and intellectuals. In the 1920s, Ernest Hemingway lived at 74 Rue du Cardinal-Lemoine, spending his early years as a writer in Paris.",
 
-        "Bring a short passage from a writer who knew the city, but read it briefly and put the book away. The aim is not to retrace a perfect route. It is to notice how a street feels from the sidewalk."
+        "His memoir, A Moveable Feast, captures a city of small cafés, bookshops, and long walks.",
+
+        "Take a walk through the neighborhood, find a quiet café, and read a few pages of his book. See how much of the Paris he described you can still recognize today."
       ],
 
       takeaway: "Read outside, then look up and keep walking.",
@@ -179,7 +183,7 @@ window.ATLAS_CITIES.paris = {
       visit: "Begin near Place Saint-Michel and walk toward the Sorbonne and Place de la Sorbonne.",
 
       sources: [
-        ["National Library of France", "https://www.bnf.fr/en"],
+        ["A Moveable Feast", "https://www.simonandschuster.com/books/A-Moveable-Feast/Ernest-Hemingway/9780684824994"],
         ["Paris: Latin Quarter", "https://www.parisjetaime.com/eng/article/latin-quarter-a481"]
       ]
     },
@@ -188,6 +192,7 @@ window.ATLAS_CITIES.paris = {
       id: "paris-versailles",
       title: "Palace of Versailles",
       image: "images/paris/versailles.jpg",
+      visitImage: "images/paris/versailles2.jpg",
 
       category: "Architecture",
       area: "Versailles · Ile-de-France",
@@ -210,7 +215,7 @@ window.ATLAS_CITIES.paris = {
         "Give the rooms and the gardens equal attention. Inside, notice how mirrors extend the space. Outside, follow an axis from the palace toward the Grand Canal and watch the scale of the landscape unfold."
       ],
 
-      takeaway: "Look back from the garden to see how the palace frames the view.",
+      takeaway: "Explore the symmetry of Versailles.",
       question: "How does the garden change the way you understand the palace?",
       visit: "Place d'Armes, 78000 Versailles. Allow half a day and check timed-entry and garden schedules.",
 

@@ -63,15 +63,15 @@ window.ATLAS_CITIES["new-york"] = {
       reading: "The Starry Night",
       author: "Vincent van Gogh",
 
-      deck: "How big did you think The Starry Night would be?",
+      deck: "A Different Way of Seeing the World",
 
       paragraphs: [
-        "You might recognize Van Gogh's sky from a poster, a tote bag, or your phone wallpaper. One reason to see the painting at MoMA is to find out what all those copies leave out. Up close, you can see where a brushful of paint ends and the next one starts.",
+        "Founded in 1929, MoMA was created to bring modern art to a wider audience. Today, its collection spans painting, sculpture, photography, film, architecture, and design, reflecting how artists have responded to a changing world over the past century and beyond.",
 
-        "If it's on view, give the bottom half a minute too. There's a whole village under that sky, with a church steeple and a few yellow windows. It's the part I'd probably miss if I only stopped for a photo."
+        "From Vincent van Gogh's The Starry Night to Pablo Picasso's Les Demoiselles d'Avignon and Andy Warhol's Campbell's Soup Cans, MoMA brings together works that challenged traditional ideas of what art could be."
       ],
 
-      takeaway: "Spend a minute with the village below the sky.",
+      takeaway: "A Journey Through Modern Art",
       question: "What did you notice in person that you'd missed before?",
       visit: "11 West 53rd Street, Manhattan. MoMA's collection page tells you whether the painting is on view.",
 
@@ -115,7 +115,7 @@ window.ATLAS_CITIES["new-york"] = {
         "In the temple room, you can get close enough to see the carved figures. Then walk back toward the glass wall. From there you can fit the temple, the water, and the people looking at it into one picture. It gives you a better sense of how big it actually is."
       ],
 
-      takeaway: "Look at one carving before taking the wide shot.",
+      takeaway: "Across Cultures, Across Centuries",
       question: "What would you put on a postcard from The Met?",
       visit: "The Met Fifth Avenue, 1000 Fifth Avenue, Manhattan. Search for the Temple of Dendur on the museum map.",
 
@@ -195,17 +195,17 @@ window.ATLAS_CITIES["new-york"] = {
       reading: "Buy tickets for Broadway",
       author: "Broadway.org",
 
-      deck: "Get there a little before the doors open.",
+      deck: "Where Stories Come to Life.",
 
       paragraphs: [
-        "For this Broadway stop, the pin takes you to the Shubert Theatre. Outside, people are checking their tickets, meeting friends, and backing up to fit the show's name into a photo. If you're early, walk around the corner into Shubert Alley.",
+        "Broadway has been at the heart of New York's performing arts culture for over a century. Located primarily in Manhattan's Theater District, its historic theaters have brought together actors, musicians, dancers, and playwrights from around the world.",
 
-        "If you see a show, keep the program. On the subway home, write down the part you keep replaying. Months later, one line like 'the whole row laughed before he even spoke' might bring back the evening better than a plot summary."
+        "From The Phantom of the Opera to Hamilton and Wicked, Broadway productions have explored history, identity, love, ambition, and social change through music and storytelling."
       ],
 
-      takeaway: "Leave a note inside your program.",
+      takeaway: "When the Curtain Rises.",
       question: "Which moment would you tell a friend about on the way home?",
-      visit: "The Shubert Theatre is at 225 West 44th Street. If you have tickets, check the theater name on your booking.",
+      visit: "Broadway brings different forms of art together in a single performance. Explore the Theater District and find a show that speaks to your interests.",
 
       sources: [
         [
@@ -284,8 +284,8 @@ window.ATLAS_CITIES["new-york"] = {
         "Downstairs, Café Sabarsky is modeled on a Viennese coffeehouse. There are dark wood walls, small tables, and chairs with curved backs. After looking at furniture upstairs, it's fun to pull out a chair, order a coffee, and spend a while in the room."
       ],
 
-      takeaway: "Give the café its own place in your afternoon.",
-      question: "If you could take one design detail home, what would it be?",
+      takeaway: "A Piece of Vienna in New York",
+      question: "What inspired you most about the art and design here?",
       visit: "1048 Fifth Avenue at East 86th Street. The galleries and Café Sabarsky have separate schedules.",
 
       sources: [

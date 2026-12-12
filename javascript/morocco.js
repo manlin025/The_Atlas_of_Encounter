@@ -24,15 +24,17 @@ window.ATLAS_CITIES.morocco = {
       reading: "Stories of the Sahara",
       author: "Sanmao",
 
-      deck: "Start in the kitchen.",
+      deck: "A Life Written in the Desert",
 
       paragraphs: [
-        "When you picture the Sahara, what comes to mind? In one of Sanmao’s funniest essays, she’s in the kitchen trying to explain to her Spanish husband, José, what he’s eating. The noodles are familiar to her. To him, they need a whole story.",
+        "In the 1970s, writer Sanmao, also known as Echo, moved to Laayoune with her Spanish husband, José. Fascinated by the Sahara, she chose to make a home in a place far removed from the world she had grown up in.",
+        
+        "Her experiences became the foundation of Stories of the Sahara, published in 1976. Through stories about marriage, desert adventures, everyday struggles, and encounters with the local Sahrawi people, Sanmao introduced generations of Chinese-speaking readers to a different way of living",
 
-        "Sanmao and José lived in Laayoune in the 1970s. Reading about dinner in their house gives you a small way into the city she knew. If you bring the book, bookmark the kitchen scene. It’s a good one to read over lunch."
+        "For many readers, the Sahara became more than a geographical destination. It became a symbol of freedom and the courage to pursue an unconventional life."
       ],
 
-      takeaway: "Read the kitchen essay over lunch.",
+      takeaway: "In the Footsteps of Sanmao.",
       question: "What dish from home would you have a hard time explaining?",
       visit: "The pin marks Laayoune at city level. Sanmao’s former home is a private residence. You can read this chapter from a café or take the book on a walk through town.",
 
@@ -53,6 +55,7 @@ window.ATLAS_CITIES.morocco = {
       id: "morocco-maison-photo",
       title: "Maison de la Photographie",
       image: "images/morocco/photographie.jpg",
+      visitImage: "images/morocco/photographie2.jpg",
 
       category: "Art",
       area: "Medina · Marrakech",
@@ -76,8 +79,8 @@ window.ATLAS_CITIES.morocco = {
         "Maybe there’s someone halfway out of the frame, or a shop sign you can just make out. When you go back outside, try making a picture with that little detail as the main subject. You’ll have your own second page to go with the first."
       ],
 
-      takeaway: "Take a second look at the corners of an old photograph.",
-      question: "Which detail would you crop out and keep?",
+      takeaway: "Look Closer, Stay a Little Longer",
+      question: "Make This Encounter Yours",
       visit: "The museum is on Rue Ahl Fès in the Marrakech medina. You can also browse its photo archive from home.",
 
       sources: [
@@ -110,21 +113,23 @@ window.ATLAS_CITIES.morocco = {
       lng: -5.8131,
 
       subtitle: "Meet me at the Rif.",
-      reading: "Tripadvisor · Cinéma Rif",
-      author: "TripAdvisor",
+      reading: "A Cinematic Family Album for Morocco",
+      author: "Walker Art Center",
       sources: [
         [
-          "Tripadvisor · Cinéma Rif",
-          "https://www.tripadvisor.com/Attraction_Review-g293737-d4101025-Reviews-Cinema_Rif-Tangier_Tanger_Tetouan_Al_Hoceima.html"
+          "Walker Art Center · A Cinematic Family Album for Morocco",
+          "https://www.walkerart.org/reader/yto-barrada-cinematheque-tangier/"
         ]
       ],
 
-      deck: "Leave a little time before the film.",
+      deck: "A Cinema That Preserves Cultural Memory",
 
       paragraphs: [
-        "On the edge of Tangier’s Grand Socco, the letters RIF sit above a cinema facing the square. Inside is the Cinémathèque de Tanger. Alongside its screenings, it collects documentaries, experimental films, and work by artists.",
+        "Built in the 1930s, Cinéma Rif was once a traditional movie theater in the heart of Tangier. In the 2000s, artist Yto Barrada and a group of filmmakers transformed it into the Cinémathèque de Tanger, an independent cultural space dedicated to cinema.",
 
-        "Get there early enough to sit at the café. Pick one thing on the square to remember before the lights go down. When the film ends and you step outside, see if it’s still there. That would make a nice pair of photos for the first and last pages of a zine."
+        "Today, it screens independent films, preserves Moroccan and North African film archives, and organizes workshops and cultural events. It is a place where local stories, histories, and identities can be seen and shared through moving images.",
+
+        "Visiting Cinéma Rif is an opportunity to discover Morocco through the perspectives of its filmmakers and artists, rather than only through the eyes of a tourist."
       ],
 
       takeaway: "Make a pair of pictures, one before the film and one after.",

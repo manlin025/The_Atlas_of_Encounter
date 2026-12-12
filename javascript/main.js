@@ -183,32 +183,32 @@
     "new-york": {
       name: "New York",
       country: "United States",
-      coordinates: [-74.006, 40.7128]
+      coordinates: [-74.506, 38.7128]
     },
     istanbul: {
       name: "Istanbul",
       country: "Turkey",
-      coordinates: [28.9784, 41.0082]
+      coordinates: [23.9784, 38.0082]
     },
     paris: {
       name: "Paris",
       country: "France",
-      coordinates: [2.3522, 48.8566]
+      coordinates: [2.3522, 44.5566]
     },
     tokyo: {
       name: "Tokyo",
       country: "Japan",
-      coordinates: [139.6917, 35.6895]
+      coordinates: [133.6917, 28.6895]
     },
     "mexico-city": {
       name: "Mexico City",
       country: "Mexico",
-      coordinates: [-99.1332, 19.4326]
+      coordinates: [-115.1332, 19.4326]
     },
     morocco: {
       name: "Morocco",
       country: "Morocco",
-      coordinates: [-7.9811, 31.6295]
+      coordinates: [-7.9811, 27.6295]
     },
   };
 
