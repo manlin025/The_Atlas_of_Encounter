@@ -8,6 +8,7 @@ window.ATLAS_CITIES.tokyo = {
       id: "tokyo-momat",
       title: "MOMAT",
       image: "images/tokyo/momat.jpg",
+      visitImage: "images/tokyo/momat2.jpg",
 
       category: "Art",
       area: "Takebashi · Chiyoda",
@@ -44,6 +45,7 @@ window.ATLAS_CITIES.tokyo = {
       id: "tokyo-omotesando",
       title: "Omotesandō",
       image: "images/tokyo/omotesando.jpg",
+      visitImage: "images/tokyo/omotesando2.jpg",
 
       category: "Architecture",
       area: "Jingumae · Shibuya",
@@ -80,6 +82,7 @@ window.ATLAS_CITIES.tokyo = {
       id: "tokyo-shinjuku",
       title: "Shinjuku",
       image: "images/tokyo/shinjuku.jpg",
+      visitImage: "images/tokyo/shinjuku2.jpg",
 
       category: "City life",
       area: "Omoide Yokocho · West Shinjuku",
