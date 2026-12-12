@@ -69,8 +69,8 @@ window.ATLAS_CITIES.tokyo = {
         "Take a moment to look up as you enter. The people walking through the space become part of the architecture itself."
       ],
 
-      takeaway: "Walk one turn of the ramp, then step back onto the avenue.",
-      question: "When did you first notice you were on a different floor?",
+      takeaway: "Explore Tadao Ando's Vision.",
+      question: "Which architectural detail caught your eye?",
       visit: "The pin marks Omotesando Hills at 4-12-10 Jingumae. The ramp is inside the main building.",
 
       sources: [
